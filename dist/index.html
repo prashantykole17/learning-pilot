@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17382d">
+  <meta name="description" content="Build a course with daily study deadlines, public learning resources, and assessments that adapt your plan.">
+  <title>Learning Pilot</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a href="#planner" class="brand" aria-label="Learning Pilot home"><span class="brand-mark" aria-hidden="true">✦</span><span>Learning<span class="brand-accent">Pilot</span></span></a>
+      <nav class="navigation" aria-label="Workspace">
+        <span class="nav-caption">Workspace</span>
+        <a href="#planner" data-nav="planner"><span class="nav-icon" aria-hidden="true">✦</span> Course builder</a>
+        <a href="#coach" data-nav="coach"><span class="nav-icon" aria-hidden="true">◇</span> AI Coach</a>
+        <a href="#courses" data-nav="courses"><span class="nav-icon" aria-hidden="true">≡</span> My courses</a>
+        <a href="#plan" data-nav="plan"><span class="nav-icon" aria-hidden="true">▤</span> Study plan</a>
+        <a href="#resources" data-nav="resources"><span class="nav-icon" aria-hidden="true">▧</span> Resources</a>
+        <a href="#assessments" data-nav="assessments"><span class="nav-icon" aria-hidden="true">◎</span> Assessments</a>
+        <a href="#progress" data-nav="progress"><span class="nav-icon" aria-hidden="true">◷</span> Progress</a>
+        <a href="#memory" data-nav="memory"><span class="nav-icon" aria-hidden="true">▱</span> Memory demo</a>
+        <a href="#costs" data-nav="costs"><span class="nav-icon" aria-hidden="true">$</span> AI costs</a>
+        <a href="#profiles" data-nav="profiles"><span class="nav-icon" aria-hidden="true">♙</span> Profiles</a>
+      </nav>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-divider">/</span><strong id="breadcrumb">Course builder</strong></div>
+        <div class="topbar-actions"><span class="mode" id="mode">Library First</span><div id="course-picker"></div><div id="profile-picker"></div></div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog class="research-dialog" id="research-dialog" aria-labelledby="research-title" aria-describedby="research-reason research-details">
+    <form method="dialog">
+      <h2 id="research-title">Approve live research?</h2>
+      <p id="research-reason"></p>
+      <p id="research-details">Live research sends your learning brief to OpenAI and searches public sources through MCP. It uses API tokens and may incur a charge.</p>
+      <div class="research-actions">
+        <button class="button secondary" type="submit" value="cancel" autofocus>Cancel</button>
+        <button class="button secondary" type="submit" value="builtin">Use built-in plan</button>
+        <button class="button primary" type="submit" value="live">Approve live research</button>
+      </div>
+      <details id="research-memory" class="memory-record"><summary>Memory activity for this request</summary><div></div></details>
+    </form>
+  </dialog>
+  <dialog class="research-dialog" id="coach-cost-dialog" aria-labelledby="coach-cost-title" aria-describedby="coach-cost-amount coach-cost-tokens coach-cost-note">
+    <form method="dialog">
+      <h2 id="coach-cost-title">Review AI Coach cost</h2>
+      <p id="coach-cost-amount"></p>
+      <p id="coach-cost-tokens"></p>
+      <p id="coach-cost-note">The estimate uses approximate input tokens at uncached rates and the full output allowance. The actual cost depends on token usage. Continuing sends selected excerpts and learning context to OpenAI.</p>
+      <div class="research-actions">
+        <button class="button secondary" type="submit" value="cancel" autofocus>Cancel</button>
+        <button class="button primary" id="coach-cost-confirm" type="submit" value="approve">Approve and run</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="research-dialog" id="coach-remove-dialog" aria-labelledby="coach-remove-title" aria-describedby="coach-remove-name coach-remove-details">
+    <form method="dialog">
+      <h2 id="coach-remove-title">Remove material?</h2>
+      <p id="coach-remove-name" class="coach-material-name"></p>
+      <p id="coach-remove-details">This permanently removes the upload and its Coach history, including quizzes. Courses already created from it keep their lessons, saved excerpts, and progress.</p>
+      <div class="research-actions">
+        <button class="button secondary" type="submit" value="cancel" autofocus>Cancel</button>
+        <button class="button danger" type="submit" value="remove">Remove material</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

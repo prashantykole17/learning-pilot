@@ -1,0 +1,827 @@
+{
+  "examples": [
+    {
+      "skill": "Python",
+      "goal": "Build a small script that reads a CSV of expenses and summarizes spending by category."
+    },
+    {
+      "skill": "SQL",
+      "goal": "Write queries that join customer and order data and report monthly sales by customer."
+    },
+    {
+      "skill": "Public speaking",
+      "goal": "Deliver a clear, confident five-minute presentation to my team."
+    },
+    {
+      "skill": "AWS",
+      "goal": "Learn AWS fundamentals and prepare for AWS Certified Cloud Practitioner."
+    }
+  ],
+  "topics": {
+    "aws": [
+      {
+        "title": "AWS cloud fundamentals",
+        "lesson": "Start by distinguishing Regions, Availability Zones, and services. A Region is a geographic area. Availability Zones within a Region help isolate failures. Pick services based on the workload's requirements.",
+        "example": "An application can use two Availability Zones in one Region to reduce dependence on a single zone. Storing its private file uploads in Amazon S3 gives the application object storage.",
+        "practice": "Sketch a small application and label its Region, two Availability Zones, compute, and object storage. Explain why each component is there.",
+        "learnDone": "Explain the relationship between a Region and an Availability Zone and match one workload to an AWS service.",
+        "practiceDone": "Save a labeled cloud architecture sketch and a short explanation of the region and service choices.",
+        "learnResources": [
+          {"title": "Getting Started with AWS", "url": "https://docs.aws.amazon.com/getting-started/", "kind": "Guide", "use": "Use the AWS fundamentals and service selection sections to get oriented.", "origin": "Curated"},
+          {"title": "Overview of Amazon Web Services", "url": "https://docs.aws.amazon.com/whitepapers/latest/aws-overview/aws-overview.html", "kind": "Reference", "use": "Compare the compute, storage, and networking service categories.", "origin": "Curated"}
+        ],
+        "practiceResources": [
+          {"title": "Plan your VPC", "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-getting-started.html", "kind": "Guide", "use": "Use the planning steps to add network boundaries to your architecture sketch.", "origin": "Curated"}
+        ],
+        "questions": [
+          {"prompt": "Which AWS infrastructure unit contains multiple Availability Zones?", "options": ["An IAM role", "A Region", "An S3 object", "An EC2 instance"], "correct": 1, "explanation": "A Region contains multiple isolated Availability Zones.", "concept": "Regions and Availability Zones"},
+          {"prompt": "Which AWS service is designed to store files as objects in buckets?", "options": ["IAM", "AWS Budgets", "Amazon S3", "Amazon CloudWatch"], "correct": 2, "explanation": "Amazon S3 is an object storage service. Buckets contain objects such as files.", "concept": "Core AWS service categories"}
+        ]
+      },
+      {
+        "title": "IAM and shared responsibility",
+        "lesson": "AWS operates the underlying cloud infrastructure. What the customer configures depends on the service. With IAM, give identities the minimum permissions they need, using temporary role credentials for workloads.",
+        "example": "A reporting function that only reads one S3 bucket can use an IAM role scoped to read access for the relevant objects.",
+        "practice": "Write a short responsibility matrix and permissions sketch for an application that reads private files. Label which settings the application owner controls.",
+        "learnDone": "Explain the shared responsibility split and why an IAM role can grant scoped access.",
+        "practiceDone": "Save a responsibility matrix and explain which permissions your application needs.",
+        "learnResources": [
+          {"title": "Shared responsibility", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/shared-responsibility.html", "kind": "Reference", "use": "Compare how responsibilities differ for EC2 and managed services such as S3.", "origin": "Curated"}
+        ],
+        "practiceResources": [
+          {"title": "Getting started with IAM", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/getting-started.html", "kind": "Guide", "use": "Use the sections about roles and least privilege to design your application's access.", "origin": "Curated"}
+        ],
+        "questions": [
+          {"prompt": "Who is responsible for patching the guest operating system on a standard EC2 instance?", "options": ["The customer", "Amazon S3", "The internet service provider", "AWS Budgets"], "correct": 0, "explanation": "The customer manages the EC2 guest operating system. AWS operates the host infrastructure.", "concept": "Shared responsibility"},
+          {"prompt": "What is the best way to grant an AWS workload access only to the resources it requires?", "options": ["Give it administrator access", "Store root credentials with the app", "Turn off access controls", "Use an IAM role with scoped permissions"], "correct": 3, "explanation": "A role supplies temporary credentials, and a scoped policy limits access to the required actions and resources.", "concept": "IAM least privilege"}
+        ]
+      },
+      {
+        "title": "Choose compute, storage, and monitoring",
+        "lesson": "EC2 runs virtual machines and gives you control over their operating systems. Lambda runs code in response to events. S3 stores objects, and CloudWatch can surface operational metrics and logs.",
+        "example": "For an occasional upload, an S3 event can invoke a Lambda function. A CloudWatch dashboard can show errors and invocation counts so you can identify failed processing.",
+        "practice": "Design a simple upload or reporting workflow. Choose EC2 or Lambda, describe the data stored in S3, and list two metrics or logs you would monitor. Work through the tutorial examples on paper if you are studying without an AWS account.",
+        "learnDone": "Explain when to choose EC2 or Lambda and describe what S3 and CloudWatch do in the workflow.",
+        "practiceDone": "Save a service diagram with a rationale, trigger, and two operational checks.",
+        "learnResources": [
+          {"title": "Get started with Amazon EC2", "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EC2_GetStarted.html", "kind": "Tutorial", "use": "Review the overview diagram and identify the instance, storage volume, and security group.", "origin": "Curated"},
+          {"title": "Create your first Lambda function", "url": "https://docs.aws.amazon.com/lambda/latest/dg/getting-started.html", "kind": "Tutorial", "use": "Read how functions receive event data and where to find invocation logs.", "origin": "Curated"}
+        ],
+        "practiceResources": [
+          {"title": "Getting started with Amazon S3", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/GetStartedWithS3.html", "kind": "Tutorial", "use": "Trace the bucket and object steps to document how your workflow handles a file.", "origin": "Curated"},
+          {"title": "Getting started with CloudWatch dashboards", "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/GettingStarted.html", "kind": "Guide", "use": "Choose metrics or alarms you would use to check workload health.", "origin": "Curated"}
+        ],
+        "questions": [
+          {"prompt": "Which service runs short code in response to an event without you managing a server?", "options": ["Amazon VPC", "Amazon EC2", "AWS Lambda", "AWS Budgets"], "correct": 2, "explanation": "AWS Lambda runs functions in response to events and manages the underlying servers.", "concept": "Event-driven compute"},
+          {"prompt": "Which service is appropriate for viewing operational metrics and alarms?", "options": ["Amazon CloudWatch", "IAM", "AWS Artifact", "Amazon Route 53"], "correct": 0, "explanation": "CloudWatch collects operational data and provides dashboards and alarms.", "concept": "AWS observability"}
+        ]
+      },
+      {
+        "title": "Review costs and validate your design",
+        "lesson": "Check what drives cost for each service, how you would detect unexpected spending, and how the design addresses security and reliability. AWS Budgets can provide spending alerts.",
+        "example": "For occasional file processing, estimate storage and compute usage, specify a cost-alert threshold, and document how to remove any lab resources after practice.",
+        "practice": "Finish your architecture or certification study notes. For each service, record its purpose, one associated cost driver, and one operational risk or check.",
+        "learnDone": "Name a cost driver and explain when you would use a budget alert.",
+        "practiceDone": "Complete a one-page design and cost review, or identify three official exam objectives to revisit.",
+        "learnResources": [
+          {"title": "Managing your costs with AWS Budgets", "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html", "kind": "Guide", "use": "Compare actual and forecasted cost alerts, then choose a threshold for your example.", "origin": "Curated"}
+        ],
+        "practiceResources": [
+          {"title": "AWS Well-Architected Framework", "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html", "kind": "Reference", "use": "Check the security, reliability, and cost-optimization considerations against your one-page design.", "origin": "Curated"}
+        ],
+        "questions": [
+          {"prompt": "Which service can alert you when AWS costs are forecast to exceed a budget threshold?", "options": ["Amazon S3", "IAM", "Amazon VPC", "AWS Budgets"], "correct": 3, "explanation": "AWS Budgets supports alerts based on actual or forecasted cost.", "concept": "Cost management"},
+          {"prompt": "What is a useful final step after a temporary AWS lab that created resources?", "options": ["Remove the resources you no longer need", "Delete your architecture notes", "Disable monitoring for everything", "Share account credentials"], "correct": 0, "explanation": "Removing unused lab resources helps avoid ongoing charges and leaves the account easier to manage.", "concept": "Resource lifecycle"}
+        ]
+      }
+    ],
+    "python": [
+      {
+        "title": "Values and expressions",
+        "lesson": "Trace how values move through a short script. Text, integers, and floats support different operations.",
+        "example": "amount = \"12.50\"\nsubtotal = float(amount) + 5\nprint(subtotal)  # 17.5",
+        "practice": "Create variables for three amounts, total them, and print the total rounded to two decimal places.",
+        "learnDone": "Predict and explain two arithmetic results and one string concatenation result.",
+        "practiceDone": "Save a runnable script that prints three example amounts and their correct total.",
+        "learnResources": [
+          {
+            "title": "An Informal Introduction to Python",
+            "url": "https://docs.python.org/3/tutorial/introduction.html",
+            "kind": "Tutorial",
+            "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [],
+        "questions": [
+          {
+            "prompt": "Which expression converts the text \"12.50\" into a number that keeps its decimal part?",
+            "options": [
+              "int(\"12.50\")",
+              "float(\"12.50\")",
+              "str(\"12.50\")",
+              "len(\"12.50\")"
+            ],
+            "correct": 1,
+            "explanation": "float parses decimal text into a floating-point number.",
+            "concept": "Values and expressions"
+          },
+          {
+            "prompt": "What is the value of \"2\" + \"3\" in Python?",
+            "options": [
+              "5",
+              "6",
+              "\"23\"",
+              "It raises an error"
+            ],
+            "correct": 2,
+            "explanation": "The operands are strings, so + concatenates them.",
+            "concept": "Values and expressions"
+          }
+        ]
+      },
+      {
+        "title": "Loops and conditions",
+        "lesson": "Use a loop to examine each item and a condition to update a result only when a rule is met.",
+        "example": "total = 0\nfor amount in [8, 12, 3]:\n    if amount >= 10:\n        total += amount\nprint(total)  # 12",
+        "practice": "Loop through a list of example expenses. Count entries worth at least $10 and total their values.",
+        "learnDone": "Trace each iteration and identify exactly when the total changes.",
+        "practiceDone": "Save a script with a count and total that agree with a manual check, including an amount of exactly 10.",
+        "learnResources": [
+          {
+            "title": "More Control Flow Tools",
+            "url": "https://docs.python.org/3/tutorial/controlflow.html",
+            "kind": "Tutorial",
+            "use": "Read the sections on if and for, then trace the two constructs together.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [],
+        "questions": [
+          {
+            "prompt": "How many times does the body of a for loop run for [8, 12, 3]?",
+            "options": [
+              "0",
+              "1",
+              "2",
+              "3"
+            ],
+            "correct": 3,
+            "explanation": "The loop receives each of the three values once.",
+            "concept": "Loops and conditions"
+          },
+          {
+            "prompt": "Which expression is true for an amount of exactly 10?",
+            "options": [
+              "amount > 10",
+              "amount >= 10",
+              "amount < 10",
+              "amount != 10"
+            ],
+            "correct": 1,
+            "explanation": "The >= comparison includes equality.",
+            "concept": "Loops and conditions"
+          }
+        ]
+      },
+      {
+        "title": "Files and aggregation",
+        "lesson": "Read CSV rows as dictionaries. Use a second dictionary to keep a running total per category.",
+        "example": "import csv\ntotals = {}\nwith open(\"expenses.csv\", newline=\"\", encoding=\"utf-8\") as file:\n    for row in csv.DictReader(file):\n        category = row[\"category\"]\n        totals[category] = totals.get(category, 0) + float(row[\"amount\"])",
+        "practice": "Make a CSV with category and amount headers. Write a script that totals each category and compare the result with a manual sum.",
+        "learnDone": "Explain how a CSV row becomes a dictionary and how a missing category starts at zero.",
+        "practiceDone": "Run your script against a sample CSV and match the manual total for at least two categories.",
+        "learnResources": [
+          {
+            "title": "Python CSV reference",
+            "url": "https://docs.python.org/3/library/csv.html#csv.DictReader",
+            "kind": "Reference",
+            "use": "Use the DictReader example to map column names to row values.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [
+          {
+            "title": "CS50P File I/O problem set",
+            "url": "https://cs50.harvard.edu/python/psets/6/",
+            "kind": "Practice",
+            "use": "Use a file-processing exercise as extra practice after your expense totals work.",
+            "origin": "Curated"
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "What does totals.get(\"food\", 0) return when \"food\" is missing?",
+            "options": [
+              "None",
+              "\"food\"",
+              "0",
+              "A KeyError"
+            ],
+            "correct": 2,
+            "explanation": "The second argument to get is the default for a missing key.",
+            "concept": "Files and aggregation"
+          },
+          {
+            "prompt": "What does csv.DictReader use as keys by default?",
+            "options": [
+              "Column headers",
+              "Line numbers",
+              "File names",
+              "The last row"
+            ],
+            "correct": 0,
+            "explanation": "DictReader uses the first row as the field names by default.",
+            "concept": "Files and aggregation"
+          }
+        ]
+      },
+      {
+        "title": "Test and deliver a script",
+        "lesson": "Check a small known example, then try an empty file and an invalid row. Decide how to report invalid input.",
+        "example": "A fixture with Food,10 and Food,5 should produce a Food total of 15. A header-only file should produce no category totals.",
+        "practice": "Build your final script, document how to run it, and check your output against the expected results for three small fixtures.",
+        "learnDone": "Write expected outputs for a normal CSV, a header-only CSV, and one invalid row.",
+        "practiceDone": "Deliver a runnable script with usage instructions and record the results of three fixture checks.",
+        "learnResources": [
+          {
+            "title": "Python Errors and Exceptions",
+            "url": "https://docs.python.org/3/tutorial/errors.html",
+            "kind": "Tutorial",
+            "use": "Review how to handle an invalid amount without hiding unrelated errors.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [
+          {
+            "title": "Python CSV reference",
+            "url": "https://docs.python.org/3/library/csv.html#csv.DictReader",
+            "kind": "Reference",
+            "use": "Check how your report handles header-only files and incomplete rows.",
+            "origin": "Curated"
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Which input checks whether repeated categories are aggregated correctly?",
+            "options": [
+              "Two rows with the same category and different amounts",
+              "One row with an empty category",
+              "A header-only file",
+              "One row with one category"
+            ],
+            "correct": 0,
+            "explanation": "Two rows in a shared category test whether the second value is added to the first.",
+            "concept": "Test and deliver a script"
+          },
+          {
+            "prompt": "Why compare a script result with a hand-worked result?",
+            "options": [
+              "It replaces reading the input",
+              "It formats the output",
+              "It provides an independent expected result",
+              "It guarantees all future inputs work"
+            ],
+            "correct": 2,
+            "explanation": "A separate calculation helps detect errors in the script for the chosen input.",
+            "concept": "Test and deliver a script"
+          }
+        ]
+      }
+    ],
+    "sql": [
+      {
+        "title": "Select and filter records",
+        "lesson": "Use SELECT to choose columns and WHERE to keep rows that meet a condition. Inspect a small result before building a report.",
+        "example": "SELECT customer_id, total\nFROM orders\nWHERE total >= 50\nORDER BY total DESC;",
+        "practice": "Write queries that show recent orders and filter for a useful threshold. Check rows exactly on that threshold.",
+        "learnDone": "Explain what SELECT, WHERE, and ORDER BY each do in the sample query.",
+        "practiceDone": "Save two queries and verify the returned rows on a small orders table.",
+        "learnResources": [
+          {
+            "title": "PostgreSQL Tutorial: Querying a Table",
+            "url": "https://www.postgresql.org/docs/current/tutorial-select.html",
+            "kind": "Tutorial",
+            "use": "Work through projections, filtering, and sorting before using your own table.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [
+          {
+            "title": "PostgreSQL Exercises",
+            "url": "https://pgexercises.com/",
+            "kind": "Practice",
+            "use": "Use the Basic section to practice a filter and sort independently.",
+            "origin": "Curated"
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Which clause filters individual rows before grouping?",
+            "options": [
+              "ORDER BY",
+              "SELECT",
+              "WHERE",
+              "HAVING"
+            ],
+            "correct": 2,
+            "explanation": "WHERE removes rows before any grouping is applied.",
+            "concept": "Select and filter records"
+          },
+          {
+            "prompt": "Which ordering puts the largest totals first?",
+            "options": [
+              "ORDER BY total ASC",
+              "ORDER BY total DESC",
+              "GROUP BY total",
+              "WHERE total DESC"
+            ],
+            "correct": 1,
+            "explanation": "DESC sorts in descending order.",
+            "concept": "Select and filter records"
+          }
+        ]
+      },
+      {
+        "title": "Join customers and orders",
+        "lesson": "Use the shared customer identifier to match customers with orders. Pick the join based on whether unmatched customers belong in the result.",
+        "example": "SELECT c.name, o.total\nFROM customers AS c\nLEFT JOIN orders AS o ON c.id = o.customer_id;",
+        "practice": "Create three customers and give orders to two of them. Compare an INNER JOIN with a LEFT JOIN.",
+        "learnDone": "Predict which customers each join type keeps, including a customer with no orders.",
+        "practiceDone": "Save the INNER JOIN and LEFT JOIN results and explain the difference in row counts.",
+        "learnResources": [
+          {
+            "title": "PostgreSQL Tutorial: Joins Between Tables",
+            "url": "https://www.postgresql.org/docs/current/tutorial-join.html",
+            "kind": "Tutorial",
+            "use": "Compare the matched rows with the unmatched rows in the outer join example.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [
+          {
+            "title": "PostgreSQL Exercises",
+            "url": "https://pgexercises.com/",
+            "kind": "Practice",
+            "use": "Try an exercise in Joins and Subqueries, then test your own customer with no orders.",
+            "origin": "Curated"
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Which join keeps every customer even when they have zero orders?",
+            "options": [
+              "INNER JOIN",
+              "CROSS JOIN",
+              "LEFT JOIN with orders on the left",
+              "LEFT JOIN with customers on the left"
+            ],
+            "correct": 3,
+            "explanation": "A LEFT JOIN keeps rows from its left-hand relation.",
+            "concept": "Join customers and orders"
+          },
+          {
+            "prompt": "If one customer has three orders, how many matching rows does an INNER JOIN return for that customer?",
+            "options": [
+              "One",
+              "Three",
+              "Zero",
+              "Two"
+            ],
+            "correct": 1,
+            "explanation": "The join emits one row for each matching customer-order pair.",
+            "concept": "Join customers and orders"
+          }
+        ]
+      },
+      {
+        "title": "Group and summarize data",
+        "lesson": "Choose the level of detail first. Group at that level, then compute totals or counts for each group.",
+        "example": "SELECT customer_id, SUM(total) AS sales\nFROM orders\nGROUP BY customer_id\nHAVING SUM(total) >= 100;",
+        "practice": "Summarize sales per customer. Add a month field using the date function in your SQL dialect and verify totals for a sample month.",
+        "learnDone": "State the grain of the report and explain when to use WHERE and HAVING.",
+        "practiceDone": "Produce one row per customer per month and reconcile a sample month to the source data.",
+        "learnResources": [
+          {
+            "title": "PostgreSQL Tutorial: Aggregate Functions",
+            "url": "https://www.postgresql.org/docs/current/tutorial-agg.html",
+            "kind": "Tutorial",
+            "use": "Work through the GROUP BY and HAVING examples and compare them with WHERE.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [
+          {
+            "title": "PostgreSQL Exercises",
+            "url": "https://pgexercises.com/",
+            "kind": "Practice",
+            "use": "Practice grouped totals in the Aggregates section before building your monthly report.",
+            "origin": "Curated"
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "Which clause filters groups using SUM(total)?",
+            "options": [
+              "WHERE",
+              "HAVING",
+              "ORDER BY",
+              "JOIN"
+            ],
+            "correct": 1,
+            "explanation": "HAVING can use an aggregate result to filter groups.",
+            "concept": "Group and summarize data"
+          },
+          {
+            "prompt": "For one row per customer per month, what should the GROUP BY include?",
+            "options": [
+              "Only the month",
+              "Only the total",
+              "Customer and month",
+              "Only the customer"
+            ],
+            "correct": 2,
+            "explanation": "Those two values together define the desired grain.",
+            "concept": "Group and summarize data"
+          }
+        ]
+      },
+      {
+        "title": "Build and validate a sales report",
+        "lesson": "Check report totals against the source. Inspect join cardinality before adding aggregates so duplicates do not inflate totals.",
+        "example": "For a fixed month, compare SUM(total) from orders with the sum of all customer totals in the report using the same filters.",
+        "practice": "Build your final report, explain its grouping level, and test a customer with multiple orders and a month boundary.",
+        "learnDone": "Write expected results for a customer with multiple orders and for orders on either side of a month boundary.",
+        "practiceDone": "Deliver the SQL report, explain its grouping level, and reconcile the totals against source rows.",
+        "learnResources": [
+          {
+            "title": "PostgreSQL Tutorial: Joins Between Tables",
+            "url": "https://www.postgresql.org/docs/current/tutorial-join.html",
+            "kind": "Reference",
+            "use": "Recheck join cardinality before relying on a total.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [
+          {
+            "title": "PostgreSQL Tutorial: Aggregate Functions",
+            "url": "https://www.postgresql.org/docs/current/tutorial-agg.html",
+            "kind": "Reference",
+            "use": "Check that your grouping and filters match the independent totals you expect.",
+            "origin": "Curated"
+          }
+        ],
+        "questions": [
+          {
+            "prompt": "What should you investigate first if a total increases unexpectedly after a join?",
+            "options": [
+              "Duplicate matches on the join key",
+              "Column alignment",
+              "The case of SQL keywords",
+              "Sort direction"
+            ],
+            "correct": 0,
+            "explanation": "Multiple matches can duplicate an order and inflate the sum.",
+            "concept": "Build and validate a sales report"
+          },
+          {
+            "prompt": "Which test checks that the report assigns an order to the correct month?",
+            "options": [
+              "Rename the customer",
+              "Reverse the sort",
+              "Test orders at the boundary between months",
+              "Remove the date column"
+            ],
+            "correct": 2,
+            "explanation": "Boundary examples expose errors in month calculations or filters.",
+            "concept": "Build and validate a sales report"
+          }
+        ]
+      }
+    ],
+    "public speaking": [
+      {
+        "title": "Find one audience takeaway",
+        "lesson": "Write a sentence describing the action or idea the audience should remember. Use that sentence to decide what to include.",
+        "example": "After this talk, my teammates can explain why we need a 10-minute weekly check-in and know how to start it.",
+        "practice": "Describe your audience and write one measurable takeaway for your five-minute presentation.",
+        "learnDone": "Write one audience outcome and identify the example that best supports it.",
+        "practiceDone": "Save a one-sentence audience takeaway plus a short description of who will hear the talk.",
+        "learnResources": [
+          {
+            "title": "Toastmasters: How to Write and Deliver a Speech",
+            "url": "https://toastmasters.org/resources/public-speaking-tips/How-to-Write-and-Deliver-a-Speech",
+            "kind": "Guide",
+            "use": "Use Research and Plan a Speech to narrow the audience and message.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [],
+        "questions": [
+          {
+            "prompt": "Which is the most useful audience takeaway?",
+            "options": [
+              "Discuss project updates",
+              "Show every chart",
+              "Know how to report a blocker by Friday",
+              "Talk for five minutes"
+            ],
+            "correct": 2,
+            "explanation": "A specific outcome describes what the audience can do afterward.",
+            "concept": "Find one audience takeaway"
+          },
+          {
+            "prompt": "What should you do with a detail that does not support your takeaway?",
+            "options": [
+              "Add it to the opening",
+              "Cut it or keep it for questions",
+              "Repeat it twice",
+              "Make it a second takeaway"
+            ],
+            "correct": 1,
+            "explanation": "Removing unrelated details preserves attention for the main point.",
+            "concept": "Find one audience takeaway"
+          }
+        ]
+      },
+      {
+        "title": "Organize a short talk",
+        "lesson": "Give the audience a reason to listen, develop two or three supporting points, then state the next action.",
+        "example": "Open with a concrete problem. Show a brief example. Close by asking the audience to try one action this week.",
+        "practice": "Write a timed outline with an opening, supporting evidence, transitions, and a closing request.",
+        "learnDone": "Explain what the introduction, body, and close each need to accomplish.",
+        "practiceDone": "Save a five-minute outline with timing, supporting points, transitions, and a closing request.",
+        "learnResources": [
+          {
+            "title": "Toastmasters: How to Write and Deliver a Speech",
+            "url": "https://toastmasters.org/resources/public-speaking-tips/How-to-Write-and-Deliver-a-Speech",
+            "kind": "Guide",
+            "use": "Read the advice on outlining and drafting the opening, body, and conclusion.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [],
+        "questions": [
+          {
+            "prompt": "Which opening gives listeners a concrete reason to care?",
+            "options": [
+              "An agenda with six unrelated topics",
+              "A concrete problem they recognize",
+              "A long apology",
+              "A list of formatting choices"
+            ],
+            "correct": 1,
+            "explanation": "A familiar, concrete problem connects the subject to the audience.",
+            "concept": "Organize a short talk"
+          },
+          {
+            "prompt": "What should a closing request specify?",
+            "options": [
+              "The font size",
+              "Every point verbatim",
+              "A new topic",
+              "What the audience should do next"
+            ],
+            "correct": 3,
+            "explanation": "A clear next action makes the talk easier to act on.",
+            "concept": "Organize a short talk"
+          }
+        ]
+      },
+      {
+        "title": "Rehearse delivery and pace",
+        "lesson": "Record a timed run. Listen for rushed transitions and replace filler with a brief pause.",
+        "example": "Pause for one breath after stating your main point. Then introduce the first example.",
+        "practice": "Record two run-throughs. Compare timing and pick one transition to improve in the second recording.",
+        "learnDone": "Mark the spots where a pause or pace change would help your listener.",
+        "practiceDone": "Record two timed runs, compare them, and identify one improved transition.",
+        "learnResources": [
+          {
+            "title": "Toastmasters: Preparing a Speech",
+            "url": "https://www.toastmasters.org/resources/public-speaking-tips/preparing-a-speech",
+            "kind": "Guide",
+            "use": "Use the rehearsal and timing advice to set up two comparable practice runs.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [],
+        "questions": [
+          {
+            "prompt": "Which rehearsal gives you comparable evidence of improvement?",
+            "options": [
+              "Record two runs under the same time limit",
+              "Read the slides silently",
+              "Choose a new topic each run",
+              "Rehearse only the title"
+            ],
+            "correct": 0,
+            "explanation": "Comparable recordings make it easier to evaluate pace and changes.",
+            "concept": "Rehearse delivery and pace"
+          },
+          {
+            "prompt": "What can replace filler at a transition?",
+            "options": [
+              "A faster sentence",
+              "A longer slide",
+              "A purposeful pause",
+              "A new example every time"
+            ],
+            "correct": 2,
+            "explanation": "A short pause gives the audience time to process the transition.",
+            "concept": "Rehearse delivery and pace"
+          }
+        ]
+      },
+      {
+        "title": "Deliver and use feedback",
+        "lesson": "Ask listeners to repeat the takeaway and name one confusing moment. Use their answers to decide what to revise.",
+        "example": "Ask: “What would you do differently after hearing this talk?” Compare the answer with your intended outcome.",
+        "practice": "Deliver a timed presentation to a listener. Collect one specific comment, then revise the talk and repeat it.",
+        "learnDone": "Prepare two feedback questions that test whether the message and next action were clear.",
+        "practiceDone": "Deliver the talk, write down one specific listener observation, and revise the section it identifies.",
+        "learnResources": [
+          {
+            "title": "Toastmasters: How to Evaluate Effectively",
+            "url": "https://www.toastmasters.org/magazine/magazine-issues/2018/july2018/sidebars/evaluate-effectively",
+            "kind": "Guide",
+            "use": "Use the evaluation prompts to design feedback questions for your listener.",
+            "origin": "Curated"
+          }
+        ],
+        "practiceResources": [],
+        "questions": [
+          {
+            "prompt": "Which feedback best tests whether your main message landed?",
+            "options": [
+              "Did you like my slides?",
+              "Was the room comfortable?",
+              "How many slides did I have?",
+              "What action did I ask you to take?"
+            ],
+            "correct": 3,
+            "explanation": "Recalling the action shows whether the audience understood the main takeaway.",
+            "concept": "Deliver and use feedback"
+          },
+          {
+            "prompt": "What is the most actionable revision after feedback?",
+            "options": [
+              "Rewrite everything without listening",
+              "Clarify the exact transition several listeners missed",
+              "Add five more slides",
+              "Repeat the same talk without changes"
+            ],
+            "correct": 1,
+            "explanation": "A specific revision addresses a demonstrated point of confusion.",
+            "concept": "Deliver and use feedback"
+          }
+        ]
+      }
+    ]
+  },
+  "generic": [
+    {
+      "title": "Set a baseline",
+      "lesson": "Pick a small {skill} task that represents your goal. Try it with a time limit and record the result as a baseline.",
+      "example": "For “{goal}”, write down the smallest deliverable that would show meaningful progress and one way to assess it.",
+      "practice": "Complete that first attempt. Keep a copy and list two decisions that felt difficult.",
+      "learnDone": "Explain the main idea from “Set a baseline” and demonstrate it on a small example.",
+      "practiceDone": "Save your completed practice task and one note comparing the result to your goal.",
+      "learnResources": [],
+      "practiceResources": [],
+      "questions": [
+        {
+          "prompt": "Which item makes a baseline most useful later?",
+          "options": [
+            "A list of tools",
+            "An initial attempt with a recorded result",
+            "A calendar date alone",
+            "A new topic"
+          ],
+          "correct": 1,
+          "explanation": "A recorded outcome gives you something concrete to compare with a later attempt.",
+          "concept": "Set a baseline"
+        },
+        {
+          "prompt": "Which task is best for the first attempt?",
+          "options": [
+            "A smaller version of your actual goal",
+            "A different skill",
+            "The entire final project under a short deadline",
+            "Only reading about practice"
+          ],
+          "correct": 0,
+          "explanation": "A representative task reveals what the final work will require.",
+          "concept": "Set a baseline"
+        }
+      ]
+    },
+    {
+      "title": "Learn a core technique",
+      "lesson": "Find a worked example from a trusted source for {skill}. Identify what the author does at each step and why.",
+      "example": "Cover the final result and try to predict the next step. Compare your prediction against the demonstration.",
+      "practice": "Recreate one small example, then vary one input or constraint. Explain how the result changes.",
+      "learnDone": "Explain the main idea from “Learn a core technique” and demonstrate it on a small example.",
+      "practiceDone": "Save your completed practice task and one note comparing the result to your goal.",
+      "learnResources": [],
+      "practiceResources": [],
+      "questions": [
+        {
+          "prompt": "What makes a worked example more useful for practice?",
+          "options": [
+            "Its font is memorable",
+            "It is much harder than your goal",
+            "You can explain why each step is needed",
+            "It uses the largest possible input"
+          ],
+          "correct": 2,
+          "explanation": "Explaining each step helps you transfer the example to a new case.",
+          "concept": "Learn a core technique"
+        },
+        {
+          "prompt": "Why vary one constraint at a time?",
+          "options": [
+            "To skip evaluating the result",
+            "To isolate the effect of that change",
+            "To keep the examples identical",
+            "To avoid applying the technique"
+          ],
+          "correct": 1,
+          "explanation": "Changing one variable makes it easier to explain what caused a result.",
+          "concept": "Learn a core technique"
+        }
+      ]
+    },
+    {
+      "title": "Practice with feedback",
+      "lesson": "Apply your chosen {skill} technique to a fresh task. Compare your result with the success criteria before revising.",
+      "example": "Keep your first attempt and a revised attempt. Highlight the specific change you made after reviewing the first result.",
+      "practice": "Do one timed practice run, choose one improvement, and repeat under the same conditions.",
+      "learnDone": "Explain the main idea from “Practice with feedback” and demonstrate it on a small example.",
+      "practiceDone": "Save your completed practice task and one note comparing the result to your goal.",
+      "learnResources": [],
+      "practiceResources": [],
+      "questions": [
+        {
+          "prompt": "Which revision gives you the clearest signal about what improved?",
+          "options": [
+            "Change one weak part and compare outcomes",
+            "Change the goal and the task together",
+            "Remove the success criteria",
+            "Change every part at once"
+          ],
+          "correct": 0,
+          "explanation": "An isolated revision makes the effect easier to see.",
+          "concept": "Practice with feedback"
+        },
+        {
+          "prompt": "What makes feedback actionable?",
+          "options": [
+            "It praises the entire result",
+            "It says only that the task is hard",
+            "It lists unrelated skills",
+            "It names a specific change to try next"
+          ],
+          "correct": 3,
+          "explanation": "A specific next action can directly guide another practice attempt.",
+          "concept": "Practice with feedback"
+        }
+      ]
+    },
+    {
+      "title": "Finish and evaluate your project",
+      "lesson": "Create evidence that you can apply {skill} to your original goal. Check the result under at least one realistic constraint.",
+      "example": "Return to “{goal}”. Define a short checklist of what you will show, then compare your completed work against it.",
+      "practice": "Finish your deliverable, compare it with your baseline, and record one specific next practice target.",
+      "learnDone": "Explain the main idea from “Finish and evaluate your project” and demonstrate it on a small example.",
+      "practiceDone": "Save your completed practice task and one note comparing the result to your goal.",
+      "learnResources": [],
+      "practiceResources": [],
+      "questions": [
+        {
+          "prompt": "Which comparison is strongest evidence of improvement?",
+          "options": [
+            "Compare your two attempts using the same criteria",
+            "Compare notes with an unrelated task",
+            "Count videos watched",
+            "Check the timer alone"
+          ],
+          "correct": 0,
+          "explanation": "The same criteria make the comparison meaningful.",
+          "concept": "Finish and evaluate your project"
+        },
+        {
+          "prompt": "Which test best checks transfer?",
+          "options": [
+            "Repeat the same answer from memory",
+            "Describe the plan without doing it",
+            "Apply the skill to a realistic new case",
+            "Look at an older example"
+          ],
+          "correct": 2,
+          "explanation": "A fresh case tests your ability to apply what you learned independently.",
+          "concept": "Finish and evaluate your project"
+        }
+      ]
+    }
+  ]
+}

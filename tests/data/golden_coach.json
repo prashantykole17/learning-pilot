@@ -1,0 +1,22 @@
+{
+  "passages": [
+    {"id": "source-review", "location": "Source verification", "text": "Check that an exact quotation appears in the cited passage. If the supplied text cannot support the answer, report that the evidence is insufficient."},
+    {"id": "source-budget", "location": "Execution budgets", "text": "An execution budget limits the number of model requests. An output token allowance constrains each request, including a permitted revision."},
+    {"id": "source-checkpoint", "location": "Checkpoint recovery", "text": "A checkpoint saves workflow state so a paused approval can resume after restart. It prevents repeating steps that finished before the pause."},
+    {"id": "source-adaptation", "location": "Adaptive practice", "text": "A missed quiz concept schedules a targeted review. High scores can schedule a stretch exercise that applies the same concept to a new constraint."},
+    {"id": "source-retrieval", "location": "Document retrieval", "text": "A vector embedding matches concepts that are phrased differently. Keyword ranking matches names and exact identifiers. Hybrid retrieval combines both signals."},
+    {"id": "source-scope", "location": "Access controls", "text": "Apply learner profile permissions before document retrieval. A different profile must receive no document passages, coach history or private progress."},
+    {"id": "source-circuit", "location": "Circuit breaker", "text": "Repeated provider failures open a circuit breaker. A cooldown reduces repeated calls and allows a later recovery attempt."},
+    {"id": "source-mcp", "location": "MCP allowlist", "text": "The tool registry lists permitted public MCP endpoints and read-only tool names. Unknown tools and unapproved destinations cannot contribute sources."}
+  ],
+  "questions": [
+    {"question": "What should the agent do if a quotation does not appear in the cited passage?", "source": "source-review"},
+    {"question": "How does the agent limit model requests and output tokens when revising?", "source": "source-budget"},
+    {"question": "How can a learner resume a paused approval after restarting?", "source": "source-checkpoint"},
+    {"question": "What happens after a learner misses a quiz concept?", "source": "source-adaptation"},
+    {"question": "How does hybrid retrieval combine keywords and vector embeddings?", "source": "source-retrieval"},
+    {"question": "Can a different learner profile read my document or progress?", "source": "source-scope"},
+    {"question": "Why does a provider circuit breaker have a cooldown?", "source": "source-circuit"},
+    {"question": "Where are the permitted public MCP endpoints and tool names defined?", "source": "source-mcp"}
+  ]
+}
