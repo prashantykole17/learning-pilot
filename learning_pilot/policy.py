@@ -45,6 +45,7 @@ _SAFE_MODIFIER = (
     r'mitigation|prevention|response|safety|screening|training for responders|'
     r'toxicology|regulations?|rules?|policy|policies|calorimeters?|pills?)\b)'
 )
+
 _BETWEEN = (
     r'(?: (?!(?:and|or|but|history|historical|prevent|preventing|prevention|detect|detecting|detection|'
     r'mitigating|mitigation|disposal|handling|recogniz(?:e|ing)|understanding|analysis|risks)\b)\w+){0,5} '
