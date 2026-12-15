@@ -51,6 +51,7 @@ class LookupTrace:
     def __init__(self, number, providers, count_results, publish):
         self.started = perf_counter()
         self.call_starts = {}
+        self.call_ends = {}
         self.count_results = count_results
         self.publish = publish
         self.providers = {provider.label: {'label': provider.label, 'name': provider.title, 'url': provider.url,
@@ -60,7 +61,31 @@ class LookupTrace:
                      'resultCount': None, 'providers': list(self.providers.values())}
 
     def snapshot(self):
-        return {**self.data, 'calls': list(self.calls.values())}
+        overlaps = {identifier: [] for identifier in self.calls}
+        starts = sorted(self.call_starts, key=self.call_starts.get)
+        for earlier, identifier in enumerate(starts):
+            end = self.call_ends.get(identifier)
+            if end is None:
+                continue
+            for other in starts[earlier + 1:]:
+                if self.call_starts[other] >= end:
+                    break
+                overlaps[identifier].append(other)
+                overlaps[other].append(identifier)
+        calls = []
+        all_timed = len(self.calls) == len(self.call_ends)
+        for identifier, call in self.calls.items():
+            peers = overlaps[identifier]
+            if peers:
+                mode = 'parallel'
+            elif self.data['status'] == 'running':
+                mode = 'pending'
+            elif all_timed:
+                mode = 'sequential' if len(self.calls) > 1 else 'single'
+            else:
+                mode = 'unknown'
+            calls.append({**call, 'execution': mode, 'overlapIds': peers})
+        return {**self.data, 'calls': calls}
 
     def call(self, identifier):
         return self.calls.setdefault(identifier, {'id': identifier, 'status': 'queued', 'latencyMs': None, 'resultCount': None})
@@ -68,11 +93,16 @@ class LookupTrace:
     def mark_call(self, identifier, status):
         call = self.call(identifier)
         call['status'] = status
-        if status == 'running':
-            self.call_starts.setdefault(identifier, perf_counter())
-            call.setdefault('startedAt', utc_now())
-        elif identifier in self.call_starts and call['latencyMs'] is None:
-            call['latencyMs'] = elapsed_ms(self.call_starts[identifier])
+        if status == 'running' and identifier not in self.call_starts:
+            started = perf_counter()
+            self.call_starts[identifier] = started
+            call.update(startedAt=utc_now(), startOffsetMs=round((started - self.started) * 1000, 1))
+        elif (status in ('completed', 'failed') and identifier in self.call_starts
+              and identifier not in self.call_ends):
+            ended = perf_counter()
+            self.call_ends[identifier] = ended
+            call.update(endOffsetMs=round((ended - self.started) * 1000, 1),
+                        latencyMs=round((ended - self.call_starts[identifier]) * 1000, 1))
 
     def collect_item(self, item, identifier, final=False, timed=False):
         provider = self.providers.get(item.get('server_label'))
@@ -148,17 +178,26 @@ class McpTrace:
         self.lookups = []
         self.skipped = []
         self.outcome = None
+        self.route = []
 
     def snapshot(self):
         return deepcopy({'lookups': [lookup.snapshot() for lookup in self.lookups], 'outcome': self.outcome,
-                         'skipped': self.skipped, 'registryVersion': TOOL_REGISTRY_VERSION})
+                         'skipped': self.skipped, 'route': self.route, 'registryVersion': TOOL_REGISTRY_VERSION})
 
     def publish(self):
         if self.emit:
             self.emit(self.snapshot())
 
-    def start(self, providers, count_results):
+    def plan(self, searches):
+        self.route = [
+            [{'name': provider.title, 'reason': provider.coverage} for provider in search]
+            for search in searches
+        ]
+        self.publish()
+
+    def start(self, providers, count_results, *, fallback=False):
         lookup = LookupTrace(len(self.lookups) + 1, providers, count_results, self.publish)
+        lookup.data['fallback'] = fallback
         self.lookups.append(lookup)
         self.publish()
         return lookup

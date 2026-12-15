@@ -55,7 +55,7 @@ class CoachFixture:
                       'learnSteps': ['Read the passage.', 'Explain both processes.'],
                       'practiceSteps': ['Draw two arrows.', 'Label each process.'],
                       'learnDone': 'Name the processes.', 'practiceDone': 'Label your sketch.',
-                      'questions': [question] * 3}
+                      'questions': [question] * 5}
             passage_text = {item['id']: item['text'] for item in context['passages']}
             modules = []
             for week in context['weekSources']:
@@ -69,7 +69,7 @@ class CoachFixture:
             result = {'answer': 'Evaporation turns liquid water into vapor.', 'concepts': ['Evaporation', 'Condensation'],
                       'evidence': [{'sourceId': 'unknown-passage' if context['request'] == 'Unknown source' else passage,
                                     'quote': context['passages'][0]['text'][:340]}],
-                      'questions': [question] * 3}
+                      'questions': [question] * 5}
         return {'status': 'completed', 'model': self.model, 'usage': {'input_tokens': 100, 'output_tokens': 50},
                 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': json.dumps(result)}]}]}
 
@@ -186,8 +186,9 @@ class CoachTests(unittest.TestCase):
                     self.assertTrue(turn(base, 'answer', 'How does evaporation happen?')['references'])
                     quiz = turn(base, 'quiz')
                     self.assertNotIn('correct', quiz['questions'][0])
-                    result = request(base + '/quiz/' + quiz['id'], {'answers': [0, 1, 1]})
-                    self.assertEqual(result['turn']['attempt']['percent'], 67)
+                    result = request(base + '/quiz/' + quiz['id'], {'answers': [0, 0, 1, 1, 1]})
+                    self.assertEqual(result['turn']['attempt']['percent'], 60)
+                    self.assertFalse(result['turn']['attempt']['passed'])
                     turn(base, 'practice')
                     self.assertEqual(model.calls[-1][1]['progress']['missedConcepts'], ['Evaporation'])
 
@@ -207,10 +208,10 @@ class CoachTests(unittest.TestCase):
                     self.assertNotIn('correct', course['weeks'][0]['quiz']['questions'][0])
                     request(f"/api/courses/{course['id']}/sessions/week-1-learn", {'complete': True})
                     request(f"/api/courses/{course['id']}/assessments/week-1",
-                            {'answers': [0, 1, 1], 'requestId': str(uuid4()), 'today': '2026-12-08'})
+                            {'answers': [0, 0, 1, 1, 1], 'requestId': str(uuid4()), 'today': '2026-12-08'})
                     turn(base, 'practice')
                     self.assertEqual(model.calls[-1][1]['progress']['sessions']['done'], 1)
-                    self.assertEqual(model.calls[-1][1]['progress']['latestCourseScore'], 67)
+                    self.assertEqual(model.calls[-1][1]['progress']['latestCourseScore'], 60)
                     with self.assertRaises(HTTPError) as private:
                         request(f"/api/courses/{course['id']}/approve", {})
                     self.assertEqual(private.exception.code, 400)

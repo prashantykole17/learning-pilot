@@ -76,8 +76,10 @@ async function api(path, data, profile = profileId) {
   }
   const response = await fetch(path, options);
   if (!response.ok) {
-    const error = new Error((await response.json()).error || 'The agent could not complete this request.');
+    const payload = await response.json();
+    const error = new Error(payload.error || 'The agent could not complete this request.');
     error.status = response.status;
+    error.moderation = payload.moderation;
     throw error;
   }
   return response;
@@ -202,7 +204,22 @@ function memoryTimeline(entries, empty) {
   return rows.length ? `<ol class="agent-timeline">${activityItems(rows)}</ol>` : `<p class="agent-empty">${empty}</p>`;
 }
 
-const observabilityTabs = { activity: 'Activity', memory: 'Memory', mcp: 'MCP', usage: 'AI usage' };
+const observabilityTabs = { activity: 'Activity', memory: 'Memory', mcp: 'MCP', usage: 'AI usage', moderation: 'Moderation' };
+
+function moderationCard(decision) {
+  if (!decision) return '<p class="agent-empty">No moderation decision to show yet.</p>';
+  const status = { allowed: 'Allowed', blocked: 'Blocked', unavailable: 'Unavailable', local_only: 'Local check only' }[decision.status];
+  const engine = decision.source === 'openai' ? decision.model ?? 'OpenAI' : 'Local rules';
+  return `<div class="moderation-card">
+    <div class="trace-row"><strong>${status}</strong><span class="trace-meta">${escape(engine)}${decision.latencyMs == null ? '' : ` · ${latencyLabel(decision.latencyMs)}`}</span></div>
+    <p class="subtext">${escape(decision.detail)}</p>
+    ${decision.categories?.length ? `<p class="trace-meta">Flagged categories · ${decision.categories.map(escape).join(', ')}</p>` : ''}
+  </div>`;
+}
+
+function moderationContent(entries, saved) {
+  return moderationCard(saved ?? entries.findLast(entry => entry.moderation)?.moderation);
+}
 
 function observabilityPanel(course) {
   const live = !course;
@@ -214,7 +231,8 @@ function observabilityPanel(course) {
     memory: memoryTimeline(entries, live ? idle : 'No memory activity was saved with this course.'),
     mcp: traceContent(live ? pendingTrace : course.mcpTrace, live),
     usage: usageContent(live ? pendingUsage : course.usage,
-      live ? 'Token usage and estimated cost appear after an OpenAI request.' : 'No OpenAI usage was recorded for this course.'),
+      live ? 'Token usage and estimated cost appear after an OpenAI generation request.' : 'No OpenAI generation usage was recorded for this course.'),
+    moderation: moderationContent(entries, course?.moderation),
   };
   return `<section class="panel observability" aria-labelledby="observability-title" ${live ? 'data-live-observability' : ''}>
     <div class="observability-heading"><h2 id="observability-title">Agent observability</h2><p class="subtext">${live ? 'Current request' : 'Saved course activity'}</p></div>
@@ -293,6 +311,7 @@ function planner() {
             <div class="field"><label for="hours">Weekly time</label>${select('hours', settings.weeklyHours, 3, value => `${value} ${value === 1 ? 'hour' : 'hours'}`)}</div>
           </div>
           <div class="field start-field"><label for="start-date">Start date</label><input type="date" id="start-date" name="startDate" required value="${browserDate()}"></div>
+          ${settings.aiModeration ? '<p class="subtext">Submitting sends your skill and goal to OpenAI for safety screening.</p>' : ''}
           <div class="form-actions"><button class="button primary" type="submit" ${generating ? 'disabled' : ''}><span aria-hidden="true">✦</span> Generate study plan</button><span id="form-status" class="form-status" role="status"></span></div>
         </form>
       </section>
@@ -345,21 +364,60 @@ const traceStatuses = {
   no_results: 'No usable links', incomplete: 'Incomplete',
 };
 
-function traceCall(call) {
+function traceCall(call, index, indices, scale) {
   const result = call.resultCount == null ? '' : `${call.resultCount} ${call.resultCount === 1 ? 'link' : 'links'}`;
+  const peers = (call.overlapIds ?? []).map(id => indices.get(id)).filter(Number.isInteger);
+  const execution = {
+    parallel: `Parallel with ${peers.length === 1 ? 'call' : 'calls'} ${peers.join(', ')}`,
+    sequential: 'Sequential',
+    single: 'Single call',
+    pending: 'Timing pending',
+    unknown: 'Timing unavailable',
+  }[call.execution] ?? 'Timing unavailable';
+  const start = call.startOffsetMs;
+  const end = call.endOffsetMs;
+  const timed = Number.isFinite(start) && Number.isFinite(end);
+  const parallel = call.execution === 'parallel';
   return `<li class="trace-call">
-    <div class="trace-row"><strong>${escape(call.provider ?? 'MCP tool')}</strong><span class="trace-latency">${latencyLabel(call.latencyMs)}</span></div>
+    <div class="trace-row"><strong>${index + 1}. ${escape(call.provider ?? 'MCP tool')}</strong><span class="trace-latency">${latencyLabel(call.latencyMs)}</span></div>
     ${call.tool ? `<code>${escape(call.tool)}</code>` : ''}
     ${call.query ? `<p>${escape(call.query)}</p>` : ''}
+    <div class="trace-row"><span class="trace-execution${parallel ? ' parallel' : ''}">${execution}</span>${timed ? `<span class="trace-meta">+${latencyLabel(start)} to +${latencyLabel(end)}</span>` : ''}</div>
+    ${timed ? `<div class="trace-time-track" aria-hidden="true"><span class="${parallel ? 'parallel' : ''}" style="left:${100 * start / scale}%;width:${100 * (end - start) / scale}%"></span></div>` : ''}
     <p class="trace-meta">${traceStatuses[call.status]}${result ? ` · ${result}` : ''}${call.startedAt ? ` · ${escape(timeFormat.format(new Date(call.startedAt)))}` : ''}</p>
     ${call.error ? `<p class="trace-error">${escape(call.error)}</p>` : ''}
   </li>`;
 }
 
+function traceCalls(lookup) {
+  const calls = lookup.calls;
+  const indices = new Map(calls.map((call, index) => [call.id, index + 1]));
+  const scale = Math.max(1, lookup.latencyMs ?? 0, ...calls.map(call => call.endOffsetMs ?? 0));
+  return `<ol class="trace-calls" aria-label="MCP calls">${calls.map((call, index) => traceCall(call, index, indices, scale)).join('')}</ol>`;
+}
+
+function traceRoute(route) {
+  if (!route?.length) return '';
+  const stages = route.map((providers, index) => {
+    const title = index ? 'Fallback' : providers.length > 1 ? 'Matching specialists' : 'First choice';
+    return `<li><span class="agent-tool">${title}</span>${providers.map(provider => `
+      <div class="trace-route-provider"><strong>${escape(provider.name)}</strong>
+        <p class="trace-meta">${escape(provider.reason)}</p></div>`).join('')}</li>`;
+  });
+  const multiple = route[0].length > 1;
+  return `<section class="trace-route" aria-label="MCP provider selection">
+    <h3>Provider selection</h3><ol>${stages.join('')}</ol>
+    ${multiple ? '<p class="trace-meta">The model can choose tools from the matching specialists.</p>' : ''}
+  </section>`;
+}
+
 function traceContent(trace, live = false) {
   let content;
   if (!trace?.lookups?.length) {
-    content = `<p class="subtext">${trace?.skipped?.length ? 'No public MCP lookup ran.' : live ? 'MCP calls appear here when live research runs.' : 'No MCP calls were recorded for this course.'}</p>`;
+    const message = trace?.skipped?.length ? 'No public MCP lookup ran.'
+      : trace?.route?.length ? 'Starting the selected lookup…'
+      : live ? 'MCP calls appear here when live research runs.' : 'No MCP calls were recorded for this course.';
+    content = `<p class="subtext">${message}</p>`;
   } else {
     const count = trace.outcome?.liveSources ?? 0;
     const fallback = trace.outcome?.curatedSources ?? 0;
@@ -367,23 +425,23 @@ function traceContent(trace, live = false) {
       : fallback ? `Used ${fallback} curated ${fallback === 1 ? 'source' : 'sources'} as a fallback.` : 'Research finished without usable public links.') : '';
     const lookups = trace.lookups.map(lookup => `<details class="trace-lookup" data-lookup="${lookup.number}" ${live || lookup.number === 1 ? 'open' : ''}>
       <summary><span class="trace-row"><strong>${escape(lookup.providers.map(provider => provider.name).join(', '))}</strong><span class="trace-latency">${latencyLabel(lookup.latencyMs)}</span></span>
-        <span class="trace-meta">${lookup.number > 1 ? 'Fallback lookup · ' : ''}${traceStatuses[lookup.status]} · ${escape(timeFormat.format(new Date(lookup.startedAt)))}</span></summary>
+        <span class="trace-meta">Lookup ${lookup.number} · ${lookup.number > 1 ? 'Sequential fallback · ' : lookup.fallback ? 'Fallback lookup · ' : ''}${traceStatuses[lookup.status]} · ${escape(timeFormat.format(new Date(lookup.startedAt)))}</span></summary>
       <div class="trace-details">
         <ul class="trace-servers">${lookup.providers.map(provider => `<li><code>${escape(provider.url)}</code>${provider.discovery ? `<p class="trace-meta">${provider.discovery === 'ready' ? 'Tools listed' : escape(provider.error)}</p>` : ''}</li>`).join('')}</ul>
-        ${lookup.calls.length ? `<ol class="trace-calls" aria-label="MCP calls">${lookup.calls.map(traceCall).join('')}</ol>` : `<p class="trace-meta">${lookup.status === 'running' ? 'Waiting for tool events.' : 'No tool invocation was reported.'}</p>`}
+        ${lookup.calls.length ? traceCalls(lookup) : `<p class="trace-meta">${lookup.status === 'running' ? 'Waiting for tool events.' : 'No tool invocation was reported.'}</p>`}
         ${lookup.error ? `<p class="trace-error">${escape(lookup.error)}</p>` : ''}
         ${lookup.responseId ? `<p class="trace-meta trace-response">Response <code>${escape(lookup.responseId)}</code></p>` : ''}
       </div></details>`).join('');
-    content = `${outcome ? `<p class="subtext">${outcome}</p>` : ''}<div class="trace-lookups">${lookups}</div><p class="trace-meta trace-note">Lookup time covers the full API request. Call time measures the interval between streamed tool events when available.</p>`;
+    content = `${outcome ? `<p class="subtext">${outcome}</p>` : ''}<div class="trace-lookups">${lookups}</div><p class="trace-meta trace-note">Tool timing comes from streamed events. Bars share a time scale within each lookup and start at the displayed offset from the request’s start.</p>`;
   }
   const skipped = trace?.skipped?.length ? `<ul class="trace-calls" aria-label="Skipped providers">${trace.skipped.map(item =>
     `<li class="trace-call"><strong>${escape(item.provider)}</strong><p class="trace-meta">${escape(item.reason)}</p></li>`).join('')}</ul>` : '';
-  return `${content}${skipped}${trace?.registryVersion ? `<p class="trace-meta trace-note">Tool registry ${escape(trace.registryVersion)}</p>` : ''}`;
+  return `${traceRoute(trace?.route)}${content}${skipped}${trace?.registryVersion ? `<p class="trace-meta trace-note">Tool registry ${escape(trace.registryVersion)}</p>` : ''}`;
 }
 
-function modelTraceList(calls) {
-  return `<ol class="trace-calls">${calls.map(call => `<li class="trace-call">
-      <div class="trace-row"><strong>${escape(costFeatures[call.feature] ?? (call.stage === 'research' ? 'Research' : 'Drafting'))}</strong><span>${latencyLabel(call.latencyMs)}</span></div>
+function modelTraceList(calls, ordered = false) {
+  return `<ol class="trace-calls">${calls.map((call, index) => `<li class="trace-call">
+      <div class="trace-row"><strong>${ordered ? `${index + 1}. ` : ''}${escape(costFeatures[call.feature] ?? (call.stage === 'research' ? 'Research' : 'Drafting'))}</strong><span>${latencyLabel(call.latencyMs)}</span></div>
       <p class="trace-meta">${call.profileName ? `${escape(call.profileName)} · ` : ''}${escape(call.model ?? 'Unknown model')} · ${escape(call.status)} · ${escape(call.policyVersion)}${call.promptVersion ? ` · ${escape(call.promptVersion)}` : ''}</p>
       <p class="trace-meta">${call.totalTokens == null ? 'Usage unavailable' : `${tokenFormat.format(call.totalTokens)} tokens`} · up to ${tokenFormat.format(call.outputTokenLimit)} output tokens</p>
       ${call.runId ? `<p class="trace-meta trace-response">Run <code>${escape(call.runId)}</code></p>` : ''}
@@ -402,7 +460,9 @@ function usageContent(usage, empty) {
     return `<tr><th scope="row">${label}</th><td>${displayTokens(stage, 'inputTokens')}</td><td>${displayTokens(stage, 'outputTokens')}</td></tr>`;
   }).join('');
   const totals = stageEntries.length > 1 ? `<tfoot><tr><th scope="row">Total</th><td>${displayTokens(usage, 'inputTokens')}</td><td>${displayTokens(usage, 'outputTokens')}</td></tr></tfoot>` : '';
-  const calls = usage.calls?.length ? `<details class="coach-usage"><summary>Model request trace</summary>${modelTraceList(usage.calls)}</details>` : '';
+  const calls = usage.calls?.length ? `<details class="coach-usage"><summary>Model request trace${usage.calls.length > 1 ? ' · Sequential' : ''}</summary>
+    ${usage.stages?.research ? '<p class="trace-meta">Each OpenAI request finishes before the next begins. Open the MCP tab for tool timing inside research requests.</p>' : ''}
+    ${modelTraceList(usage.calls, true)}</details>` : '';
   return `${model ? `<p class="usage-model">${escape(model)}</p>` : ''}
     <dl class="usage-totals"><div><dt>${usage.reportedRequests < usage.requests ? 'Reported tokens' : 'Total tokens'}</dt><dd>${displayTokens(usage, 'totalTokens')}</dd></div><div><dt>${costTitle}</dt><dd>${escape(cost)}</dd></div></dl>
     <table aria-label="Tokens by generation stage" class="usage-table"><thead><tr><th scope="col">Stage</th><th scope="col">Input</th><th scope="col">Output</th></tr></thead><tbody>${stages}</tbody>${totals}</table>
@@ -569,6 +629,18 @@ function resourcesPage(course) {
     </article>`).join('') : `<section class="panel"><h2>No sources attached</h2><p class="subtext">${emptyText}</p></section>`}</div>`;
 }
 
+function plannedTime(minutes) {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours ? `${hours} hr` : '', rest || !hours ? `${rest} min` : ''].filter(Boolean).join(' ');
+}
+
+function assessmentStatus(quiz) {
+  if (quiz.status === 'passed') return 'Passed';
+  if (quiz.pendingReviewId) return 'Review required';
+  return quiz.status === 'retry' ? 'Retake ready' : 'Pending';
+}
+
 function plan(course, openSession) {
   const draft = course.approval?.status === 'pending';
   const sourceLabel = { model: 'AI-generated course', library: 'Approved library', demo: 'Built-in course', coach: 'Course from your material' };
@@ -578,7 +650,7 @@ function plan(course, openSession) {
   const sourceCount = `${sources.length} ${sources.length === 1 ? 'source' : 'sources'}`;
   const hasMcpSources = sources.some(source => source.origin.endsWith(' MCP'));
   const columns = course.weeks.map((week, i) => `<section class="panel" aria-labelledby="heading-${week.id}">
-    <div class="heading-row"><div><span class="tag">Week ${i + 1}</span><h2 id="heading-${week.id}" style="margin-top:7px">${escape(week.title)}</h2></div><span class="meta">${week.sessions.reduce((sum, session) => sum + session.minutes, week.quiz?.minutes ?? 0)} min planned</span></div>
+    <div class="heading-row"><div><span class="tag">Week ${i + 1}${week.complete && !draft ? ' · Complete' : ''}</span><h2 id="heading-${week.id}" style="margin-top:7px">${escape(week.title)}</h2></div><span class="meta">${plannedTime(week.plannedMinutes)} planned</span></div>
     ${week.outcome ? `<p class="subtext"><strong>Weekly outcome.</strong> ${escape(week.outcome)}</p>` : ''}
     <div class="session-list">${week.sessions.map(session => {
       const complete = Boolean(course.completed[session.id]);
@@ -592,10 +664,10 @@ function plan(course, openSession) {
           ${draft ? '' : `<button class="button ${complete ? 'secondary' : 'primary'}" type="button" data-session="${session.id}">${complete ? 'Undo completion' : 'Mark complete'}</button>`}
         </div></details>`;
     }).join('')}</div>
-    ${week.quiz ? `<div class="assessment-row"><div><span class="day-label">${dueLabel(week.quiz, 'By Day')}</span><strong>Weekly knowledge check</strong></div>${draft ? `<span class="meta">${week.quiz.questions.length} questions · ${week.quiz.minutes} min</span>` : `<a class="button secondary" href="#assessments/${week.quiz.id}">${course.attempts.some(attempt => attempt.quizId === week.quiz.id) ? 'See assessment' : 'Take assessment'} · ${week.quiz.minutes} min</a>`}</div>` : ''}
+    ${week.quiz ? `<div class="assessment-row"><div><span class="day-label">${dueLabel(week.quiz, 'By Day')}</span><strong>Weekly assessment</strong> <span class="meta">${week.quiz.questions.length} questions · ${week.quiz.minutes} min${draft ? '' : ` · ${assessmentStatus(week.quiz)}`}</span></div>${draft ? '' : `<a class="button secondary" href="#assessments/${week.quiz.id}">${week.quiz.status === 'pending' ? 'Take assessment' : 'View results'}</a>`}</div>` : ''}
   </section>`).join('');
   return `<div class="page-heading heading-row"><div><span class="tag">${approvalLabel[course.approval?.status] ?? sourceLabel[course.source]}</span><h1>${escape(course.skill)} study plan</h1><p>${escape(course.goal)}</p>
-    <div class="meta"><span>${escape(course.level)}</span><span>${course.weeks.length} ${course.weeks.length === 1 ? 'week' : 'weeks'}</span><span>${course.hours} ${course.hours === 1 ? 'hour' : 'hours'} per week</span></div></div>
+    <div class="meta"><span>${escape(course.level)}</span><span>${course.weeks.length} ${course.weeks.length === 1 ? 'week' : 'weeks'}</span><span>${course.hours} ${course.hours === 1 ? 'hour' : 'hours'} per week baseline</span><span><strong>${plannedTime(course.progress.plannedMinutes)} total planned</strong></span></div></div>
     <div class="plan-actions"><a href="#courses" class="button secondary">My courses</a>${course.materialId
       ? coachMaterialLink(course)
       : '<a href="#planner" class="button secondary">New course</a>'}</div></div>
@@ -620,7 +692,7 @@ function nextTaskPanel(task) {
   if (!task) return '<section class="panel next-task"><h2>Course complete</h2><p class="subtext">All scheduled sessions and assessments are complete.</p></section>';
   const path = task.kind === 'assessment' ? 'assessments' : 'plan';
   return `<section class="panel side-panel next-task"><div class="agent-panel-heading"><span class="panel-icon" aria-hidden="true">✦</span><div><h2>Your next step</h2><p class="subtext">Day ${task.dueDay} · ${escape(task.title)}</p></div></div>
-    <a class="button primary" href="#${path}/${escape(task.id)}">${task.kind === 'assessment' ? 'Open assessment' : 'Open study session'}</a></section>`;
+    <a class="button primary" href="#${path}/${escape(task.id)}${task.retry ? '/retry' : ''}">${task.kind === 'assessment' ? 'Open assessment' : 'Open study session'}</a></section>`;
 }
 
 function assessments(course) {
@@ -628,7 +700,7 @@ function assessments(course) {
     <div class="stack quiz-layout">${course.weeks.map((week, index) => {
       if (!week.quiz) return '';
       const last = course.attempts.findLast(attempt => attempt.quizId === week.quiz.id);
-      return `<section class="panel"><div class="heading-row"><div><span class="tag">Week ${index + 1}</span><h2 style="margin-top:7px">${escape(week.title)}</h2><p class="subtext">${dueLabel(week.quiz, 'By Day')} · ${week.quiz.questions.length} questions${last ? ` · Latest score ${last.percent}%` : ''}</p></div>
+      return `<section class="panel"><div class="heading-row"><div><span class="tag">Week ${index + 1} · ${assessmentStatus(week.quiz)}</span><h2 style="margin-top:7px">${escape(week.title)}</h2><p class="subtext">${dueLabel(week.quiz, 'By Day')} · ${week.quiz.questions.length} questions${last ? ` · Latest score ${last.percent}%` : ''}</p></div>
         <a class="button ${last ? 'secondary' : 'primary'}" href="#assessments/${week.quiz.id}">${last ? 'View results' : 'Take assessment'}</a></div></section>`;
     }).join('')}</div>`;
 }
@@ -637,14 +709,18 @@ function quizPage(course, week, retake) {
   const quiz = week.quiz;
   const last = course.attempts.findLast(attempt => attempt.quizId === quiz.id);
   const heading = `<div class="page-heading"><div class="heading-row"><div><span class="tag">Week ${course.weeks.indexOf(week) + 1} assessment</span><h1>${escape(week.title)}</h1></div><a href="#assessments" class="button secondary">All assessments</a></div></div>`;
-  if (last && !retake) {
+  if (last && (!retake || quiz.pendingReviewId || quiz.status === 'passed')) {
+    const nextAction = quiz.pendingReviewId
+      ? `<a href="#plan/${escape(quiz.pendingReviewId)}" class="button primary">Open this week’s review</a>`
+      : quiz.status === 'retry' ? `<a href="#assessments/${quiz.id}/retry" class="button primary">Retake assessment</a>` : '';
     return `${heading}<div class="stack quiz-layout">
-      <section class="panel"><div class="heading-row"><div><div class="score">${last.percent}%</div><p class="subtext">${last.correct} of ${last.total} correct</p></div><a href="#assessments/${quiz.id}/retry" class="button secondary">Retake quiz</a></div>
+      <section class="panel"><div class="heading-row"><div><div class="score">${last.percent}%</div><p class="subtext"><strong>${last.passed ? 'Passed' : 'Below passing score'}</strong> · ${last.correct} of ${last.total} correct · ${quiz.passPercent}% to pass</p></div>${nextAction}</div>
         <div class="stack">${quiz.questions.map((question, i) => `<div class="feedback ${last.answers[i] === question.correct ? '' : 'missed'}"><strong>${i + 1}. ${escape(question.prompt)}</strong><p>Your answer: ${escape(question.options[last.answers[i]])}</p><p><strong>Correct answer:</strong> ${escape(question.options[question.correct])}</p><p>${escape(question.explanation)}</p></div>`).join('')}</div>
       </section>
       ${changePanel(last)}<div><a class="button primary" href="#plan">View updated study plan</a></div></div>`;
   }
   return `${heading}<form class="panel quiz-layout" id="quiz-form" data-quiz="${quiz.id}">
+    <p class="subtext">${quiz.questions.length} questions · ${quiz.minutes} min · ${quiz.passPercent}% required to complete the assessment</p>
     <div class="stack">${quiz.questions.map((question, i) => `<fieldset class="question"><legend>${i + 1}. ${escape(question.prompt)}</legend>
       ${question.options.map((option, n) => `<label class="answer"><input type="radio" name="question-${i}" value="${n}" required> <span>${escape(option)}</span></label>`).join('')}</fieldset>`).join('')}</div>
     <div class="form-actions"><button class="button primary" type="submit">Submit assessment</button><span id="quiz-status" class="form-status error" role="status"></span></div>
@@ -652,13 +728,13 @@ function quizPage(course, week, retake) {
 }
 
 function progress(course) {
-  const { done, total, percent, minutes, latest } = course.progress;
+  const { done, total, percent, minutes, plannedMinutes, latest } = course.progress;
   return `<div class="page-heading"><h1>Progress</h1><p>${escape(course.skill)} · ${escape(course.goal)}</p></div>
     <div class="stat-grid">
       <section class="panel"><h2>Sessions</h2><div class="score">${done}/${total}</div>${progressBar(percent)}</section>
-      <section class="panel"><h2>Study time logged</h2><div class="score">${minutes} <small style="font-size:.45em">min</small></div></section>
+      <section class="panel"><h2>Study time logged</h2><div class="score">${minutes} <small style="font-size:.45em">min</small></div><p class="subtext">${plannedTime(plannedMinutes)} total planned</p></section>
       <section class="panel"><h2>Latest score</h2><div class="score">${latest ? `${latest.percent}%` : '—'}</div></section>
-    </div><div class="stack"><section class="panel"><h2>Assessment history</h2>${course.attempts.length ? `<ul class="history">${course.attempts.toReversed().map(attempt => `<li><span><strong>${escape(course.weeks.find(week => week.id === attempt.quizId)?.title)}</strong><br>${dateFormat.format(new Date(attempt.date))}</span><strong>${attempt.percent}%</strong></li>`).join('')}</ul>` : '<p class="subtext">Your assessment scores will appear here after you take a quiz.</p>'}</section>${latest ? changePanel(latest) : ''}</div>`;
+    </div><div class="stack"><section class="panel"><h2>Assessment history</h2>${course.attempts.length ? `<ul class="history">${course.attempts.toReversed().map(attempt => `<li><span><strong>${escape(course.weeks.find(week => week.id === attempt.quizId)?.title)}</strong><br>${dateFormat.format(new Date(attempt.date))}</span><strong>${attempt.percent}% · ${attempt.passed ? 'Passed' : 'Below passing score'}</strong></li>`).join('')}</ul>` : '<p class="subtext">Your assessment scores will appear here after you take a quiz.</p>'}</section>${latest ? changePanel(latest) : ''}</div>`;
 }
 
 function activeCourse() {
@@ -697,7 +773,7 @@ function render(focus = false, openSession) {
   if (!settings) main.innerHTML = `<section class="panel"><h1>${connectionError ? 'Agent unavailable' : 'Opening your workspace…'}</h1>${connectionError ? `<p class="subtext">${escape(connectionError)}</p><div class="course-actions"><button class="button primary" id="retry-connection" type="button">Try again</button></div>` : ''}</section>`;
   else if (page === 'planner') main.innerHTML = planner();
   else if (page === 'coach') {
-    main.innerHTML = coachWorkspace(detail, coachState, settings, { escape, select, browserDate, usagePanel });
+    main.innerHTML = coachWorkspace(detail, coachState, settings, { escape, select, browserDate, usagePanel, moderationCard });
     if (detail && coachState.requested !== detail) void openCoachMaterial(detail);
   }
   else if (page === 'courses') main.innerHTML = coursesPage();
@@ -781,12 +857,20 @@ async function requestCoachAI(path, form, data, status, runningMessage) {
   status.textContent = 'Estimating token cost…';
   let result = await (await api(path, request)).json();
   while (result.costEstimate && form.isConnected) {
+    showCoachModeration(result.moderation);
     status.textContent = '';
     if (!await askCoachCost(result.costEstimate) || !form.isConnected || !coachState.allowAI) return null;
     status.textContent = runningMessage;
     result = await (await api(path, { ...request, costApproval: result.costApproval })).json();
   }
   return result.costEstimate ? null : result;
+}
+
+function showCoachModeration(decision) {
+  if (!decision) return;
+  coachState.moderation = decision;
+  const panel = main.querySelector('[data-coach-moderation]');
+  if (panel) panel.innerHTML = moderationCard(decision);
 }
 
 function keepCoachTurn(turn, current) {
@@ -877,12 +961,14 @@ async function submitCoach(event) {
     }
     keepCoachTurn(result.turn, current);
     if (coachState.current === current && route().page === 'coach') {
+      if (type === 'turn') showCoachModeration(result.turn.moderation);
       render();
       const card = document.getElementById(`coach-turn-${result.turn.id}`);
       card?.scrollIntoView({ block: 'nearest' });
       card?.focus({ preventScroll: true });
     }
   } catch (error) {
+    if (requiresAI && coachState.current === current) showCoachModeration(error.moderation);
     status.textContent = error.message || 'The coach could not complete this request.';
     status.classList.add('error');
   } finally {
@@ -896,6 +982,7 @@ function showLiveActivity() {
   if (!panel) return;
   panel.querySelector('#observe-activity').innerHTML = agentTimeline(pendingActivity, 'Waiting for the agent…');
   panel.querySelector('#observe-memory').innerHTML = memoryTimeline(pendingActivity, 'Waiting for the agent…');
+  panel.querySelector('#observe-moderation').innerHTML = moderationContent(pendingActivity);
 }
 
 function showLiveUsage() {
@@ -1077,7 +1164,7 @@ main.addEventListener('submit', async event => {
     const response = await api(`/api/courses/${course.id}/assessments/${quizId}`, { answers, requestId: form.dataset.requestId, today: browserDate() });
     const result = await response.json();
     keepCourse(result.course);
-    announce('Assessment scored and study plan updated.');
+    announce(result.course.progress.latest?.passed ? 'Assessment passed.' : 'Assessment scored. Review added to this week.');
     if (state.active !== course.id) return;
     navigate(`assessments/${quizId}`);
   } catch (error) {

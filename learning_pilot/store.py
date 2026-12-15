@@ -9,7 +9,7 @@ from .agent import event, remember, score_answers
 from .library import (ApprovedCandidate, curriculum_key, curriculum_text, goal_vector, has_certification, indexed_skills,
                       library_goal, rank_approved, search_constraints)
 from .materials import label_passages
-from .policy import redact
+from .policy import redact, validate_learning_content, validate_learning_request
 from .usage import total_usage
 
 
@@ -285,7 +285,10 @@ class CourseStore:
                 return course
             if status != 'pending' or course['source'] != 'model' or course['research']['status'] != 'mcp':
                 raise ValueError('Only a draft with public research can be shared.')
-            approved = {'modules': course.pop('draftModules'), 'research': course['research']}
+            validate_learning_request(course['skill'], course['goal'])
+            approved = {'modules': course['draftModules'], 'research': course['research']}
+            validate_learning_content(approved)
+            del course['draftModules']
             vector = goal_vector(library_goal(course['skill'], course['goal']))
             conn.execute('INSERT INTO approved_plans VALUES (?, ?, ?, ?, ?, ?)',
                          (str(uuid4()), curriculum_key(course['skill'], vector), course['level'], len(approved['modules']),

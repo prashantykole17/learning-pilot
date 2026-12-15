@@ -15,6 +15,14 @@
     {
       "skill": "AWS",
       "goal": "Learn AWS fundamentals and prepare for AWS Certified Cloud Practitioner."
+    },
+    {
+      "skill": "Azure Fundamentals",
+      "goal": "Compare core Azure services and explain which ones fit a small web application."
+    },
+    {
+      "skill": "OpenAI Responses API",
+      "goal": "Build a Python example that returns a structured response and handles request errors."
     }
   ],
   "topics": {
@@ -35,7 +43,10 @@
         ],
         "questions": [
           {"prompt": "Which AWS infrastructure unit contains multiple Availability Zones?", "options": ["An IAM role", "A Region", "An S3 object", "An EC2 instance"], "correct": 1, "explanation": "A Region contains multiple isolated Availability Zones.", "concept": "Regions and Availability Zones"},
-          {"prompt": "Which AWS service is designed to store files as objects in buckets?", "options": ["IAM", "AWS Budgets", "Amazon S3", "Amazon CloudWatch"], "correct": 2, "explanation": "Amazon S3 is an object storage service. Buckets contain objects such as files.", "concept": "Core AWS service categories"}
+          {"prompt": "Which AWS service is designed to store files as objects in buckets?", "options": ["IAM", "AWS Budgets", "Amazon S3", "Amazon CloudWatch"], "correct": 2, "explanation": "Amazon S3 is an object storage service. Buckets contain objects such as files.", "concept": "Core AWS service categories"},
+          {"prompt": "What change reduces dependence on a single Availability Zone?", "options": ["Use two instances in the same zone", "Place application capacity in two zones in the same Region", "Give the instances different IAM roles", "Add a second bucket name"], "correct": 1, "explanation": "Capacity in two zones can keep serving traffic if one zone becomes unavailable.", "concept": "Regions and Availability Zones"},
+          {"prompt": "What should you decide before choosing a cloud service?", "options": ["Which service name is shortest", "How many alarms to display", "What the workload needs to do", "Which developer owns the account"], "correct": 2, "explanation": "Workload requirements help you choose among compute, storage, and other services.", "concept": "Service selection"},
+          {"prompt": "Which part of a sketch should identify the geographic location of the workload?", "options": ["The IAM role", "The S3 object key", "The application version", "The Region label"], "correct": 3, "explanation": "A Region is the geographic boundary that contains the chosen zones.", "concept": "Regions and Availability Zones"}
         ]
       },
       {
@@ -53,7 +64,10 @@
         ],
         "questions": [
           {"prompt": "Who is responsible for patching the guest operating system on a standard EC2 instance?", "options": ["The customer", "Amazon S3", "The internet service provider", "AWS Budgets"], "correct": 0, "explanation": "The customer manages the EC2 guest operating system. AWS operates the host infrastructure.", "concept": "Shared responsibility"},
-          {"prompt": "What is the best way to grant an AWS workload access only to the resources it requires?", "options": ["Give it administrator access", "Store root credentials with the app", "Turn off access controls", "Use an IAM role with scoped permissions"], "correct": 3, "explanation": "A role supplies temporary credentials, and a scoped policy limits access to the required actions and resources.", "concept": "IAM least privilege"}
+          {"prompt": "What is the best way to grant an AWS workload access only to the resources it requires?", "options": ["Give it administrator access", "Store root credentials with the app", "Turn off access controls", "Use an IAM role with scoped permissions"], "correct": 3, "explanation": "A role supplies temporary credentials, and a scoped policy limits access to the required actions and resources.", "concept": "IAM least privilege"},
+          {"prompt": "Which task belongs to AWS for a standard EC2 workload?", "options": ["Patching the guest operating system", "Choosing which application users may sign in", "Maintaining the physical host infrastructure", "Configuring the application's permissions"], "correct": 2, "explanation": "AWS operates the physical infrastructure, while the customer configures the workload.", "concept": "Shared responsibility"},
+          {"prompt": "A function reads objects from one bucket and never writes. Which policy scope fits?", "options": ["Read and write objects in every bucket", "Manage all bucket policies", "Create and delete buckets in the account", "Read the required objects in that bucket"], "correct": 3, "explanation": "Granting only the needed reads follows least privilege.", "concept": "IAM least privilege"},
+          {"prompt": "What lets an AWS workload obtain temporary credentials without embedding a long-lived key?", "options": ["An IAM role assigned to the workload", "A password saved with the source code", "An account root access key", "A public object URL"], "correct": 0, "explanation": "An assigned role supplies temporary credentials for authorized actions.", "concept": "IAM roles"}
         ]
       },
       {
@@ -73,7 +87,10 @@
         ],
         "questions": [
           {"prompt": "Which service runs short code in response to an event without you managing a server?", "options": ["Amazon VPC", "Amazon EC2", "AWS Lambda", "AWS Budgets"], "correct": 2, "explanation": "AWS Lambda runs functions in response to events and manages the underlying servers.", "concept": "Event-driven compute"},
-          {"prompt": "Which service is appropriate for viewing operational metrics and alarms?", "options": ["Amazon CloudWatch", "IAM", "AWS Artifact", "Amazon Route 53"], "correct": 0, "explanation": "CloudWatch collects operational data and provides dashboards and alarms.", "concept": "AWS observability"}
+          {"prompt": "Which service is appropriate for viewing operational metrics and alarms?", "options": ["Amazon CloudWatch", "IAM", "AWS Artifact", "Amazon Route 53"], "correct": 0, "explanation": "CloudWatch collects operational data and provides dashboards and alarms.", "concept": "AWS observability"},
+          {"prompt": "Which compute option fits a workload that needs direct control of its operating system?", "options": ["AWS Lambda", "Amazon S3", "Amazon CloudWatch", "Amazon EC2"], "correct": 3, "explanation": "EC2 gives you control over the guest operating system.", "concept": "Compute selection"},
+          {"prompt": "Which event should start processing a file in the example workflow?", "options": ["An upload to the S3 bucket", "An IAM sign-in by the account owner", "A new CloudWatch dashboard", "A change to the workload diagram"], "correct": 0, "explanation": "The object upload is the event that invokes processing.", "concept": "Event-driven compute"},
+          {"prompt": "What would help diagnose why uploads are failing to process?", "options": ["The number of Availability Zones", "Function error logs and invocation counts", "The bucket name length", "The list of administrators"], "correct": 1, "explanation": "CloudWatch logs can show errors, and invocation metrics can show whether requests reached the function.", "concept": "AWS observability"}
         ]
       },
       {
@@ -91,7 +108,10 @@
         ],
         "questions": [
           {"prompt": "Which service can alert you when AWS costs are forecast to exceed a budget threshold?", "options": ["Amazon S3", "IAM", "Amazon VPC", "AWS Budgets"], "correct": 3, "explanation": "AWS Budgets supports alerts based on actual or forecasted cost.", "concept": "Cost management"},
-          {"prompt": "What is a useful final step after a temporary AWS lab that created resources?", "options": ["Remove the resources you no longer need", "Delete your architecture notes", "Disable monitoring for everything", "Share account credentials"], "correct": 0, "explanation": "Removing unused lab resources helps avoid ongoing charges and leaves the account easier to manage.", "concept": "Resource lifecycle"}
+          {"prompt": "What is a useful final step after a temporary AWS lab that created resources?", "options": ["Remove the resources you no longer need", "Delete your architecture notes", "Disable monitoring for everything", "Share account credentials"], "correct": 0, "explanation": "Removing unused lab resources helps avoid ongoing charges and leaves the account easier to manage.", "concept": "Resource lifecycle"},
+          {"prompt": "What is a useful first step when checking a cloud cost estimate?", "options": ["List the services and expected usage for each", "Assume all services cost the same", "Use the lowest listed price for every service", "Estimate from the count of architecture diagrams"], "correct": 0, "explanation": "Cost depends on which services you use and how much you use them.", "concept": "Cost estimation"},
+          {"prompt": "If storage usage will double, what should you revisit?", "options": ["Only the diagram title", "The storage estimate and its usage assumptions", "Only the IAM role name", "The number of project contributors"], "correct": 1, "explanation": "A material change to usage should be reflected in the cost estimate.", "concept": "Cost estimation"},
+          {"prompt": "What makes a design comparison easier to verify?", "options": ["Comparing only service names", "Picking the first design with available documentation", "Documenting workload assumptions and comparing the designs against them", "Removing cost and reliability from the comparison"], "correct": 2, "explanation": "Written assumptions let you explain where each design fits and where it has trade-offs.", "concept": "Design validation"}
         ]
       }
     ],
@@ -137,6 +157,42 @@
             "correct": 2,
             "explanation": "The operands are strings, so + concatenates them.",
             "concept": "Values and expressions"
+          },
+          {
+            "prompt": "What value does float(\"12.50\") + 2 produce?",
+            "options": [
+              "12.502",
+              "14.5",
+              "A string containing 14.5",
+              "A conversion error"
+            ],
+            "correct": 1,
+            "explanation": "float converts the text to a number, so + performs arithmetic.",
+            "concept": "Type conversion"
+          },
+          {
+            "prompt": "What does the expression 2 + 3 * 4 return?",
+            "options": [
+              "20",
+              "24",
+              "14",
+              "9"
+            ],
+            "correct": 2,
+            "explanation": "Multiplication is evaluated before addition unless parentheses change the order.",
+            "concept": "Expression evaluation"
+          },
+          {
+            "prompt": "If amount is 5, what does amount = amount + 2 do?",
+            "options": [
+              "Leaves amount at 5",
+              "Stores the string amount + 2",
+              "Tests whether amount equals 7",
+              "Stores 7 in amount"
+            ],
+            "correct": 3,
+            "explanation": "Python evaluates the right-hand side and assigns the result to the variable.",
+            "concept": "Assignment"
           }
         ]
       },
@@ -181,6 +237,42 @@
             "correct": 1,
             "explanation": "The >= comparison includes equality.",
             "concept": "Loops and conditions"
+          },
+          {
+            "prompt": "With amounts [5, 10, 15], how many values satisfy amount >= 10?",
+            "options": [
+              "1",
+              "3",
+              "2",
+              "0"
+            ],
+            "correct": 2,
+            "explanation": "The comparison includes 10 and 15, so the count is two.",
+            "concept": "Conditions"
+          },
+          {
+            "prompt": "Where should you initialize a running total that accumulates across a loop?",
+            "options": [
+              "At the top of every iteration",
+              "Inside the condition after the update",
+              "After printing the result",
+              "Before the loop"
+            ],
+            "correct": 3,
+            "explanation": "Initializing once before the loop preserves the accumulated value across iterations.",
+            "concept": "Accumulation"
+          },
+          {
+            "prompt": "What is the total of items greater than 10 in [5, 10, 15, 20]?",
+            "options": [
+              "35",
+              "45",
+              "50",
+              "2"
+            ],
+            "correct": 0,
+            "explanation": "Only 15 and 20 satisfy the strict comparison. Their sum is 35.",
+            "concept": "Loop tracing"
           }
         ]
       },
@@ -233,6 +325,42 @@
             "correct": 0,
             "explanation": "DictReader uses the first row as the field names by default.",
             "concept": "Files and aggregation"
+          },
+          {
+            "prompt": "What makes csv.DictReader useful when a file has a header?",
+            "options": [
+              "It automatically sums numeric columns",
+              "It removes repeated categories",
+              "It converts every field to a float",
+              "It lets you access fields by column name"
+            ],
+            "correct": 3,
+            "explanation": "DictReader maps column names to the values in each row.",
+            "concept": "CSV parsing"
+          },
+          {
+            "prompt": "A category already has a total of 8 and the next row adds 3. What should the new total be?",
+            "options": [
+              "11",
+              "3",
+              "8",
+              "24"
+            ],
+            "correct": 0,
+            "explanation": "Aggregation adds the new amount to the existing category total.",
+            "concept": "Aggregation"
+          },
+          {
+            "prompt": "What should you do before adding a CSV amount such as \"3.5\" to a numeric total?",
+            "options": [
+              "Use the category as the amount",
+              "Convert the field to a numeric value",
+              "Sort the rows by amount",
+              "Remove the header from the dictionary"
+            ],
+            "correct": 1,
+            "explanation": "CSV fields are read as text and need conversion before numeric addition.",
+            "concept": "Type conversion"
           }
         ]
       },
@@ -285,6 +413,42 @@
             "correct": 2,
             "explanation": "A separate calculation helps detect errors in the script for the chosen input.",
             "concept": "Test and deliver a script"
+          },
+          {
+            "prompt": "What makes a small CSV fixture useful for checking a report?",
+            "options": [
+              "Its expected totals can be calculated by hand",
+              "It has the highest possible row count",
+              "It only contains blank fields",
+              "It never changes and has unknown contents"
+            ],
+            "correct": 0,
+            "explanation": "A hand-calculated expected result makes discrepancies easy to identify.",
+            "concept": "Test fixtures"
+          },
+          {
+            "prompt": "What should the script do with a row containing an invalid numeric value?",
+            "options": [
+              "Silently replace the amount with zero in every case",
+              "Follow a defined handling rule and report the bad row",
+              "Treat all later rows as valid without checking",
+              "Convert the column name to a number"
+            ],
+            "correct": 1,
+            "explanation": "Explicit handling makes the behavior testable and avoids hiding unexpected input.",
+            "concept": "Invalid input"
+          },
+          {
+            "prompt": "Why include an empty-file fixture when testing a script?",
+            "options": [
+              "To benchmark report throughput",
+              "To ensure all categories have transactions",
+              "To check the no-data behavior without crashing or inventing results",
+              "To test multiple delimiters at once"
+            ],
+            "correct": 2,
+            "explanation": "An empty fixture exercises a boundary case that a normal example cannot cover.",
+            "concept": "Boundary testing"
           }
         ]
       }
@@ -339,6 +503,42 @@
             "correct": 1,
             "explanation": "DESC sorts in descending order.",
             "concept": "Select and filter records"
+          },
+          {
+            "prompt": "Which query returns only order IDs for orders above 100?",
+            "options": [
+              "SELECT amount FROM orders WHERE order_id > 100",
+              "SELECT order_id FROM orders WHERE amount > 100",
+              "SELECT order_id FROM orders",
+              "SELECT order_id FROM orders WHERE amount >= 100"
+            ],
+            "correct": 1,
+            "explanation": "SELECT chooses the displayed column and WHERE applies the strict filter.",
+            "concept": "SELECT and WHERE"
+          },
+          {
+            "prompt": "Which comparison includes rows where amount is exactly 100 as well as rows above it?",
+            "options": [
+              "amount > 100",
+              "amount < 100",
+              "amount >= 100",
+              "amount <> 100"
+            ],
+            "correct": 2,
+            "explanation": "The greater-than-or-equal operator includes the boundary value.",
+            "concept": "Filter boundaries"
+          },
+          {
+            "prompt": "How do you check a newly written WHERE filter on a small table?",
+            "options": [
+              "Check only that the query runs",
+              "Compare only the column names",
+              "Add a new column before inspecting results",
+              "Compare returned and excluded rows to the stated condition"
+            ],
+            "correct": 3,
+            "explanation": "Inspecting both included and excluded examples tests the intended predicate.",
+            "concept": "Query validation"
           }
         ]
       },
@@ -391,6 +591,42 @@
             "correct": 1,
             "explanation": "The join emits one row for each matching customer-order pair.",
             "concept": "Join customers and orders"
+          },
+          {
+            "prompt": "Which columns should connect customers and orders in the example data?",
+            "options": [
+              "The order amount and customer name",
+              "The order date and customer ID",
+              "The customer ID in each table",
+              "The order ID and customer name"
+            ],
+            "correct": 2,
+            "explanation": "The shared customer identifier relates each order to its customer.",
+            "concept": "Join keys"
+          },
+          {
+            "prompt": "A customer has two matching orders. How many result rows for that customer does a customer-to-order join return?",
+            "options": [
+              "One",
+              "Zero",
+              "Three",
+              "Two"
+            ],
+            "correct": 3,
+            "explanation": "Each matching order creates one joined row.",
+            "concept": "Join cardinality"
+          },
+          {
+            "prompt": "What does a LEFT JOIN from customers return for a customer with no matching orders?",
+            "options": [
+              "A row with missing order fields",
+              "No row for that customer",
+              "A row for each order from another customer",
+              "A row with the order total automatically set to zero"
+            ],
+            "correct": 0,
+            "explanation": "LEFT JOIN preserves the left-hand row and returns NULL for unmatched order fields.",
+            "concept": "LEFT JOIN"
           }
         ]
       },
@@ -443,6 +679,42 @@
             "correct": 2,
             "explanation": "Those two values together define the desired grain.",
             "concept": "Group and summarize data"
+          },
+          {
+            "prompt": "Which grouping produces one row per customer per month?",
+            "options": [
+              "Customer ID only",
+              "Order month only",
+              "Order ID and order month",
+              "Customer ID and order month"
+            ],
+            "correct": 3,
+            "explanation": "Both customer and month are needed to define the requested grain.",
+            "concept": "Grouping level"
+          },
+          {
+            "prompt": "What expression calculates revenue in each group?",
+            "options": [
+              "SUM(amount)",
+              "COUNT(amount)",
+              "MAX(amount)",
+              "MIN(amount)"
+            ],
+            "correct": 0,
+            "explanation": "SUM adds all amounts in each group.",
+            "concept": "Aggregation"
+          },
+          {
+            "prompt": "How can you check a monthly customer total?",
+            "options": [
+              "Compare it to the count of all customers",
+              "Sum that customer's source orders for that month and compare",
+              "Compare it with the largest individual order",
+              "Count how many columns the result contains"
+            ],
+            "correct": 1,
+            "explanation": "Reconciling against the source records verifies that the group includes the right amounts.",
+            "concept": "Reconciliation"
           }
         ]
       },
@@ -495,6 +767,42 @@
             "correct": 2,
             "explanation": "Boundary examples expose errors in month calculations or filters.",
             "concept": "Build and validate a sales report"
+          },
+          {
+            "prompt": "What can make a joined sales total too high?",
+            "options": [
+              "A join that returns the same order more than once",
+              "Selecting only the columns in the report",
+              "Comparing totals against source rows",
+              "Grouping after verifying the join"
+            ],
+            "correct": 0,
+            "explanation": "Duplicated joined rows may make the same order contribute multiple times.",
+            "concept": "Join cardinality"
+          },
+          {
+            "prompt": "What should you inspect before adding SUM to a joined query?",
+            "options": [
+              "Whether the query uses uppercase keywords",
+              "Whether each order appears the intended number of times",
+              "Whether report names are alphabetized",
+              "How many times the query was edited"
+            ],
+            "correct": 1,
+            "explanation": "Validate row multiplicity before aggregating to avoid inflated results.",
+            "concept": "Report validation"
+          },
+          {
+            "prompt": "What should a report's description of its grain say?",
+            "options": [
+              "Which editor was used",
+              "How many spaces indent the SQL",
+              "What one output row represents",
+              "How long it took to write the query"
+            ],
+            "correct": 2,
+            "explanation": "The grain explains how to interpret a row and which source records it summarizes.",
+            "concept": "Grouping level"
           }
         ]
       }
@@ -541,6 +849,42 @@
             "correct": 1,
             "explanation": "Removing unrelated details preserves attention for the main point.",
             "concept": "Find one audience takeaway"
+          },
+          {
+            "prompt": "What should guide which examples make it into a short talk?",
+            "options": [
+              "Whether they took the most time to prepare",
+              "Whether they help the audience understand or act on the takeaway",
+              "Whether they are the speaker's favorites",
+              "Whether they fill the most time"
+            ],
+            "correct": 1,
+            "explanation": "A short talk needs examples that directly serve its intended takeaway.",
+            "concept": "Audience takeaway"
+          },
+          {
+            "prompt": "Which sentence is a concrete takeaway for a project briefing?",
+            "options": [
+              "I will discuss several ideas about projects.",
+              "There are many ways to organize work.",
+              "Start each handoff by confirming who owns the next action.",
+              "Projects are an interesting topic."
+            ],
+            "correct": 2,
+            "explanation": "A clear takeaway tells the audience what to remember or do.",
+            "concept": "Audience takeaway"
+          },
+          {
+            "prompt": "What audience detail helps you choose how much background to give?",
+            "options": [
+              "What font appears on the invitation",
+              "How long the speaker has had the slide deck",
+              "How many examples appear in the speaker's notes",
+              "What listeners already know about the topic"
+            ],
+            "correct": 3,
+            "explanation": "The audience's existing knowledge determines what needs explanation.",
+            "concept": "Audience analysis"
           }
         ]
       },
@@ -585,6 +929,42 @@
             "correct": 3,
             "explanation": "A clear next action makes the talk easier to act on.",
             "concept": "Organize a short talk"
+          },
+          {
+            "prompt": "What should an opening establish quickly?",
+            "options": [
+              "Every technical detail that will appear later",
+              "A full recap of the closing",
+              "Why the topic matters to the audience",
+              "All tangential examples"
+            ],
+            "correct": 2,
+            "explanation": "A reason to listen gives the audience context for the supporting points.",
+            "concept": "Opening"
+          },
+          {
+            "prompt": "A five-minute outline runs long. What is the best first edit?",
+            "options": [
+              "Speed up every sentence",
+              "Remove the audience's next action",
+              "Keep every detail and hope for extra time",
+              "Cut a point that does not support the takeaway"
+            ],
+            "correct": 3,
+            "explanation": "Prioritize the material that supports the takeaway and preserve space for the closing.",
+            "concept": "Timing"
+          },
+          {
+            "prompt": "What is a useful closing for an actionable talk?",
+            "options": [
+              "Restate the takeaway and give a clear next action",
+              "Introduce a new unrelated topic",
+              "Repeat the entire outline word for word",
+              "Stop immediately after the last example"
+            ],
+            "correct": 0,
+            "explanation": "A closing connects the talk to what listeners should remember or do next.",
+            "concept": "Closing"
           }
         ]
       },
@@ -629,6 +1009,42 @@
             "correct": 2,
             "explanation": "A short pause gives the audience time to process the transition.",
             "concept": "Rehearse delivery and pace"
+          },
+          {
+            "prompt": "A recording shows rushed transitions. What should you rehearse?",
+            "options": [
+              "Speak faster throughout the talk",
+              "Add more examples to each point",
+              "Skip the transitions entirely",
+              "Add a deliberate pause before moving to the next point"
+            ],
+            "correct": 3,
+            "explanation": "A pause separates points and gives listeners time to follow.",
+            "concept": "Pacing"
+          },
+          {
+            "prompt": "What should you measure when comparing two rehearsal recordings?",
+            "options": [
+              "Run time and where pauses or rushed transitions occurred",
+              "Number of files on the device",
+              "Length of the talk title",
+              "Font size in the outline"
+            ],
+            "correct": 0,
+            "explanation": "Timing and transition notes help determine whether the delivery improved.",
+            "concept": "Rehearsal evidence"
+          },
+          {
+            "prompt": "What can replace a string of filler words while you gather your thoughts?",
+            "options": [
+              "A longer introduction",
+              "A brief pause",
+              "A repeated slide title",
+              "A faster sentence"
+            ],
+            "correct": 1,
+            "explanation": "A brief pause keeps delivery clear without adding filler.",
+            "concept": "Delivery"
           }
         ]
       },
@@ -673,6 +1089,42 @@
             "correct": 1,
             "explanation": "A specific revision addresses a demonstrated point of confusion.",
             "concept": "Deliver and use feedback"
+          },
+          {
+            "prompt": "Which response best checks whether listeners remembered the intended takeaway?",
+            "options": [
+              "Ask them to explain the main point in their own words",
+              "Ask whether the date was convenient",
+              "Ask how many slides they liked",
+              "Ask them to rate the speaker's microphone"
+            ],
+            "correct": 0,
+            "explanation": "A paraphrase reveals what listeners actually understood.",
+            "concept": "Feedback"
+          },
+          {
+            "prompt": "Two listeners name the same confusing example. What is a useful next step?",
+            "options": [
+              "Delete the entire talk",
+              "Revise that example and check whether the explanation is clearer",
+              "Add the exact same example to the opening",
+              "Change the slide colors without reviewing the example"
+            ],
+            "correct": 1,
+            "explanation": "Specific feedback identifies where a focused revision may help.",
+            "concept": "Revision"
+          },
+          {
+            "prompt": "What evidence shows that feedback informed a revision?",
+            "options": [
+              "A list of attendees",
+              "A copy of the unchanged outline",
+              "A specific listener observation and the change made in response",
+              "A new title without any explanation"
+            ],
+            "correct": 2,
+            "explanation": "Linking a documented change to the observation shows how the feedback was used.",
+            "concept": "Feedback evidence"
           }
         ]
       }
@@ -712,6 +1164,42 @@
           "correct": 0,
           "explanation": "A representative task reveals what the final work will require.",
           "concept": "Set a baseline"
+        },
+        {
+          "prompt": "Why save your first attempt before practicing?",
+          "options": [
+            "To avoid ever revisiting it",
+            "To compare later work against a concrete starting point",
+            "To prove the goal is already complete",
+            "To set the same score for every attempt"
+          ],
+          "correct": 1,
+          "explanation": "A saved baseline makes change observable.",
+          "concept": "Baseline"
+        },
+        {
+          "prompt": "Which goal makes progress easiest to check?",
+          "options": [
+            "Spend time exploring the topic",
+            "Get better at everything related to the skill",
+            "Complete a defined task and compare it against stated criteria",
+            "Collect as many bookmarks as possible"
+          ],
+          "correct": 2,
+          "explanation": "A defined deliverable and criteria give you evidence to measure.",
+          "concept": "Goal setting"
+        },
+        {
+          "prompt": "What should you record if your baseline attempt gets stuck?",
+          "options": [
+            "Only the name of the topic",
+            "A guess at your final score",
+            "A list of unrelated learning tools",
+            "The step where you got stuck and what you tried"
+          ],
+          "correct": 3,
+          "explanation": "Specific notes reveal what the next round of practice should address.",
+          "concept": "Baseline evidence"
         }
       ]
     },
@@ -748,6 +1236,42 @@
           "correct": 1,
           "explanation": "Changing one variable makes it easier to explain what caused a result.",
           "concept": "Learn a core technique"
+        },
+        {
+          "prompt": "What should you do after following a worked example?",
+          "options": [
+            "Copy the final output without tracing it",
+            "Move on before checking your work",
+            "Try a similar case on your own and explain each choice",
+            "Repeat only the setup steps"
+          ],
+          "correct": 2,
+          "explanation": "Independent application checks whether you understand the technique beyond copying it.",
+          "concept": "Applying a technique"
+        },
+        {
+          "prompt": "Your result differs from a trusted example. What is a useful first check?",
+          "options": [
+            "Rewrite the goal to match the result",
+            "Discard all intermediate notes",
+            "Assume the technique never works",
+            "Find the first step where the inputs or actions differ"
+          ],
+          "correct": 3,
+          "explanation": "Tracing the first divergence helps locate the misunderstanding.",
+          "concept": "Troubleshooting"
+        },
+        {
+          "prompt": "What shows you can explain a technique?",
+          "options": [
+            "Describe what each step does and when you would use it",
+            "Repeat the topic title from memory",
+            "Name how long the lesson took",
+            "Print the example without notes"
+          ],
+          "correct": 0,
+          "explanation": "Understanding includes the purpose and conditions of the steps.",
+          "concept": "Core concepts"
         }
       ]
     },
@@ -784,6 +1308,42 @@
           "correct": 3,
           "explanation": "A specific next action can directly guide another practice attempt.",
           "concept": "Practice with feedback"
+        },
+        {
+          "prompt": "Which feedback is most actionable?",
+          "options": [
+            "Everything looks fine",
+            "Try harder next time",
+            "This feels different",
+            "One specific step caused the mismatch, with evidence you can check"
+          ],
+          "correct": 3,
+          "explanation": "Specific evidence points to a change you can try and evaluate.",
+          "concept": "Feedback"
+        },
+        {
+          "prompt": "What is a practical use for a mistake you keep repeating?",
+          "options": [
+            "Design a short exercise that isolates that step",
+            "Practice only what you already do correctly",
+            "Avoid testing similar examples",
+            "Remove that step from your progress notes"
+          ],
+          "correct": 0,
+          "explanation": "Targeted practice gives you a way to check whether the recurring mistake improves.",
+          "concept": "Targeted practice"
+        },
+        {
+          "prompt": "How can you check whether a revision helped?",
+          "options": [
+            "Pick whichever attempt took longer",
+            "Compare the before-and-after attempts using the same criterion",
+            "Change the criterion after seeing the result",
+            "Assess only the amount of reading you did"
+          ],
+          "correct": 1,
+          "explanation": "A consistent criterion makes the comparison meaningful.",
+          "concept": "Progress measurement"
         }
       ]
     },
@@ -820,6 +1380,42 @@
           "correct": 2,
           "explanation": "A fresh case tests your ability to apply what you learned independently.",
           "concept": "Finish and evaluate your project"
+        },
+        {
+          "prompt": "What should you use to evaluate your completed project?",
+          "options": [
+            "The deliverable criteria tied to your original goal",
+            "The number of files in the folder",
+            "The date when you first considered the skill",
+            "The length of the longest reference"
+          ],
+          "correct": 0,
+          "explanation": "The goal and criteria provide a clear standard for judging the work.",
+          "concept": "Project evaluation"
+        },
+        {
+          "prompt": "Which note is most useful when reflecting on your results?",
+          "options": [
+            "A list of every file name",
+            "One improvement you can show and one specific next step",
+            "A repeated copy of the course title",
+            "A guess at how others might perform"
+          ],
+          "correct": 1,
+          "explanation": "Evidence of improvement and a next step make the reflection actionable.",
+          "concept": "Reflection"
+        },
+        {
+          "prompt": "How can you check whether the skill transfers beyond the project?",
+          "options": [
+            "Repeat the identical project without changes",
+            "Read the original example aloud",
+            "Try a comparable case with a different input or constraint",
+            "Save another copy of the final output"
+          ],
+          "correct": 2,
+          "explanation": "A fresh case checks whether you can apply what you learned under changed conditions.",
+          "concept": "Transfer"
         }
       ]
     }

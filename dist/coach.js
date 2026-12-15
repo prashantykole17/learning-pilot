@@ -19,13 +19,14 @@ function coachQuiz(turn, escape) {
   if (!turn.questions?.length) return '';
   const attempt = turn.attempt;
   if (attempt) {
-    return `<p class="coach-score"><strong>${attempt.percent}%</strong> · ${attempt.correct} of ${attempt.total} correct</p>
+    return `<p class="coach-score"><strong>${attempt.percent}% · ${attempt.passed ? 'Passed' : 'Below passing score'}</strong> · ${attempt.correct} of ${attempt.total} correct</p>
       <ol class="coach-feedback">${turn.questions.map((question, i) => `<li><strong>${escape(question.prompt)}</strong>
         <p>Your answer: ${escape(question.options[attempt.answers[i]])}</p>
         <p>Correct answer: ${escape(question.options[question.correct])}</p>
         <p>${escape(question.explanation)}</p></li>`).join('')}</ol>`;
   }
   return `<form data-coach-form="quiz" data-turn="${escape(turn.id)}" class="coach-quiz">
+    <p class="subtext">${turn.questions.length} questions · ${turn.passPercent}% to pass</p>
     ${turn.questions.map((question, i) => `<fieldset class="question">
       <legend>${i + 1}. ${escape(question.prompt)}</legend>
       ${question.options.map((option, n) => `<label class="answer"><input type="radio" name="question-${i}" value="${n}" required> <span>${escape(option)}</span></label>`).join('')}
@@ -48,7 +49,7 @@ function coachTurn(turn, escape, usagePanel) {
   </article>`;
 }
 
-export function coachWorkspace(detail, state, settings, { escape, select, browserDate, usagePanel }) {
+export function coachWorkspace(detail, state, settings, { escape, select, browserDate, usagePanel, moderationCard }) {
   const material = detail && state.current?.material.id === detail ? state.current.material : null;
   const turns = material ? state.current.turns : [];
   const library = `<aside class="stack coach-library" aria-label="Study materials">
@@ -70,7 +71,7 @@ export function coachWorkspace(detail, state, settings, { escape, select, browse
     return `${heading}<div class="coach-grid">${library}<section class="panel"><p role="status">${escape(content)}</p></section></div>`;
   }
   const consent = settings.live ? `<label class="coach-consent"><input type="checkbox" id="coach-consent" ${state.allowAI ? 'checked' : ''}>
-      <span>Allow sending selected excerpts and learning context to OpenAI after you review and approve each cost estimate.</span></label>`
+      <span>${settings.aiModeration ? 'Allow OpenAI to screen my question or learning brief for safety. ' : ''}Selected excerpts and learning context are sent for generation after I approve the cost estimate.</span></label>`
     : '<p class="subtext">Set an OpenAI API key and restart the app to use the coach. Uploaded materials stay in your workspace.</p>';
   const tools = `<section class="panel"><h2>Study with the Coach</h2>
     <form data-coach-form="turn" class="coach-entry">
@@ -103,6 +104,7 @@ export function coachWorkspace(detail, state, settings, { escape, select, browse
       </form>
     </section>` : ''}
     ${settings.live ? tools : ''}
+    ${settings.live ? `<section class="panel"><h2>Agent observability</h2><div data-coach-moderation aria-live="polite">${moderationCard(state.moderation ?? turns.at(-1)?.moderation)}</div></section>` : ''}
     ${turns.slice().reverse().map(turn => coachTurn(turn, escape, usagePanel)).join('')}
   </div></div>`;
 }

@@ -57,7 +57,8 @@ def run_memory_demo(encoder=None):
             first = resumed['weeks'][0]
             store.update(avery, course_id, lambda course: agent.track(course, first['sessions'][0]['id'], True))
             answers = [question['correct'] for question in first['quiz']['questions']]
-            answers[0] = (answers[0] + 1) % len(first['quiz']['questions'][0]['options'])
+            for i, question in enumerate(first['quiz']['questions'][:len(answers) // 2]):
+                answers[i] = (answers[i] + 1) % len(question['options'])
             store.update(avery, course_id, lambda course: agent.assess(course, first['quiz']['id'], answers, str(uuid4())))
             reopened = CourseStore(store.path, encoder)
             graded = reopened.get(avery, course_id)

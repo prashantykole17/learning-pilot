@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import UUID
 
 from .agent import MAX_STUDY_BLOCK_MINUTES, core_details, event, present_course, score_answers
+from .assessment import MAX_QUESTIONS
 from .curriculum import Brief, demo_curriculum, public_url, valid_text
 from .model import valid_question
 
@@ -35,7 +36,7 @@ def restore_course(course):
     if not isinstance(course, dict) or not uuid_string(course.get('id')) or course.get('source') not in ('demo', 'model'):
         raise ValueError('Invalid saved course.')
     # Legacy data came from the browser. Shared drafts must originate on the server.
-    for key in ('approval', 'draftModules', 'generationMode'):
+    for key in ('approval', 'draftModules', 'generationMode', 'moderation'):
         course.pop(key, None)
     weeks = course['weeks']
     if not isinstance(weeks, list) or len(weeks) > 256:
@@ -51,7 +52,8 @@ def restore_course(course):
             raise ValueError('Invalid saved deadline.')
         if quiz := week.get('quiz'):
             questions = quiz['questions']
-            if quiz.get('id') != week['id'] or quiz['id'] in quizzes or len(questions) not in (2, 3, 4) or not all(map(valid_question, questions)):
+            if (quiz.get('id') != week['id'] or quiz['id'] in quizzes
+                    or not 2 <= len(questions) <= MAX_QUESTIONS or not all(map(valid_question, questions))):
                 raise ValueError('Invalid saved assessment.')
             quizzes[quiz['id']] = questions
         module = sample[index] if index < len(sample) else {}
@@ -81,6 +83,8 @@ def restore_course(course):
         missed = score_answers(questions, attempt['answers'])
         total = len(questions)
         correct = total - len(missed)
+        for key in ('minutes', 'retryMinutes', 'reviewSessionId', 'passed'):
+            attempt.pop(key, None)
         attempt.update(total=total, correct=correct, percent=int(correct / total * 100 + .5))
     research = course.get('research')
     if isinstance(research, dict):

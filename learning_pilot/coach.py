@@ -3,11 +3,12 @@ import re
 from math import ceil
 from textwrap import wrap
 
+from .assessment import MAX_QUESTIONS, MIN_QUESTIONS, PASS_PERCENT, passed_assessment
 from .curriculum import valid_text
 from .library import words
 from .materials import STOP_WORDS, select_passages, spread
 from .model import DRAFT_BATCH_WEEKS, MODULE, QUESTION, TEXT, ModelError, record, sized_array, valid_module, valid_question
-from .policy import POLICY_VERSION, RETRIEVAL_VERSION, redact, redact_context
+from .policy import LEARNING_SAFETY_INSTRUCTIONS, POLICY_VERSION, RETRIEVAL_VERSION, redact, redact_context, validate_learning_content
 from .usage import Tokens, UsageMeter, estimate_cost
 
 
@@ -15,7 +16,7 @@ ACTIONS = {
     'answer': 'Answer the learner’s question. Explain the concept step by step and give a short example when supported.',
     'summary': 'Summarize the material at the learner’s level. Identify its main concepts, their relationships, and a practical takeaway.',
     'practice': 'Suggest a concrete, checkable practice assignment. Prioritize missed concepts and recent results. With no results, start with a diagnostic exercise.',
-    'quiz': 'Write three multiple-choice questions about the selected passages. Test understanding and application.',
+    'quiz': 'Write five to ten distinct multiple-choice questions about the selected passages. Test understanding and application.',
 }
 COACH_RULES = (
     'You are the Learning Pilot coach. Use only the supplied source passages for factual claims about the material. '
@@ -26,7 +27,7 @@ COACH_RULES = (
 )
 TURN_SCHEMA = record(answer=TEXT, concepts=sized_array(TEXT, 0, 8),
                      evidence=sized_array(record(sourceId=TEXT, quote=TEXT), 0, 4),
-                     questions=sized_array(QUESTION, 0, 3))
+                     questions=sized_array(QUESTION, 0, MAX_QUESTIONS))
 PRIVATE_PLAN_RULES = (
     'Create a standalone course that teaches this document. Return one module per week in weekSources, in order. '
     'Use the sourceIds for that week as its primary evidence. Follow the document’s progression and build on '
@@ -36,7 +37,8 @@ PRIVATE_PLAN_RULES = (
     'Give each week a title that names a document concept, a measurable outcome, a self-contained explanation '
     'using the source’s terms, a step-by-step worked example, and a goal-specific exercise with a concrete output. '
     'Label invented example data as illustrative. Give each session two to four actions and a verifiable finish '
-    'criterion. Write three quiz questions with four distinct choices and explanations that test the taught concepts. '
+    'criterion. Write five to ten distinct quiz questions with four distinct choices and explanations. '
+    'Use five for a focused week and more for broader weeks. Test application as well as recall. '
     'For both learnResources and practiceResources, choose one or two of that week’s supplied sourceIds. For each, '
     'copy a continuous excerpt of up to 340 characters from the passage text into quote, and state exactly what '
     'to read or apply and why in use. Choose the sentences that support the lesson or exercise. Use no external sources.'
@@ -58,7 +60,7 @@ class InvalidDraft(ModelError):
 
 def structured_payload(schema, instructions, context, name, max_tokens):
     return {
-        'instructions': f'{COACH_RULES} {instructions}',
+        'instructions': f'{COACH_RULES} {LEARNING_SAFETY_INSTRUCTIONS} {instructions}',
         'input': json.dumps(redact_context(context), ensure_ascii=False),
         'max_output_tokens': max_tokens,
         'text': {'format': {'type': 'json_schema', 'strict': True, 'name': name, 'schema': schema}},
@@ -139,10 +141,11 @@ def coach_payload(material, action, question, history, progress, selected):
                'history': [{'question': item['question'], 'answer': item['answer'][:800]}
                                                   for item in history[-4:]]}
     if action == 'quiz':
-        requirement = ' Return exactly three questions with four distinct choices and a brief answer explanation.'
+        requirement = ' Use five questions for a narrow topic. Give each question four distinct choices and a brief answer explanation.'
     else:
         requirement = ' Return an empty questions array.'
-    return structured_payload(TURN_SCHEMA, ACTIONS[action] + requirement, context, 'learning_coach_turn', 3600)
+    return structured_payload(TURN_SCHEMA, ACTIONS[action] + requirement, context, 'learning_coach_turn',
+                              5200 if action == 'quiz' else 3600)
 
 
 def coach_response(model, material, action, question, selected, payload, retrieval, on_usage=None):
@@ -162,17 +165,22 @@ def coach_response(model, material, action, question, selected, payload, retriev
         turn['concepts'] = []
     elif action == 'quiz':
         questions = result.get('questions')
-        if not isinstance(questions, list) or len(questions) != 3 or not all(map(valid_question, questions)):
+        if (not isinstance(questions, list) or not MIN_QUESTIONS <= len(questions) <= MAX_QUESTIONS
+                or not all(map(valid_question, questions))):
             raise ModelError('The coach did not return a usable quiz. Try asking about one concept.')
         turn['questions'] = redact_context(questions)
+    validate_learning_content(turn)
     return turn
 
 
 def present_turn(turn):
-    if 'questions' not in turn or 'attempt' in turn:
+    if 'questions' not in turn:
         return turn
-    return {**turn, 'questions': [{'prompt': question['prompt'], 'options': question['options']}
-                                 for question in turn['questions']]}
+    if attempt := turn.get('attempt'):
+        return {**turn, 'passPercent': PASS_PERCENT, 'attempt': {
+            **attempt, 'passed': passed_assessment(attempt['correct'], attempt['total'])}}
+    return {**turn, 'passPercent': PASS_PERCENT,
+            'questions': [{'prompt': question['prompt'], 'options': question['options']} for question in turn['questions']]}
 
 
 def material_batches(material, brief):
@@ -237,6 +245,7 @@ def verified_material_batch(meter, material, payload, start, weekly):
                 session = 'lesson' if phase == 'learn' else 'exercise'
                 raise InvalidDraft(f'The coach could not ground the Week {week} {session} in the document. Try a shorter plan or narrow the goal.')
             module[f'{phase}References'] = references
+    validate_learning_content(draft)
     return draft
 
 

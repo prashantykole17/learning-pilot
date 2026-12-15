@@ -30,7 +30,8 @@ from .materials import MAX_UPLOAD_JSON, read_material
 from .memory_demo import run_memory_demo
 from .migration import import_legacy, uuid_string
 from .model import ModelError, ResponsesClient
-from .policy import POLICY_VERSION
+from .moderation import ModerationError
+from .policy import LearningSafetyError, POLICY_VERSION
 from .store import CourseStore
 from .workflow import WorkflowContext, course_workflow, thread_config
 
@@ -155,7 +156,8 @@ class Handler(BaseHTTPRequestHandler):
         return profile_id
 
     def workspace_configuration(self, browser, profile):
-        return {'live': self.server.agent.model is not None, 'courses': self.courses(profile),
+        model = self.server.agent.model
+        return {'live': model is not None, 'aiModeration': callable(getattr(model, 'moderate', None)), 'courses': self.courses(profile),
                 'profiles': self.server.store.list_profiles(browser), 'profileId': profile,
                 'materials': self.server.store.materials(profile),
                 'levels': LEVELS, 'durations': DURATIONS, 'weeklyHours': WEEKLY_HOURS, 'examples': CATALOG['examples']}
@@ -288,8 +290,8 @@ class Handler(BaseHTTPRequestHandler):
         def approve_cost(estimate):
             return isinstance(approval, str) and approval.isascii() and compare_digest(approval, cost_token(estimate))
 
-        def send_estimate(estimate):
-            self.send_json({'costEstimate': estimate, 'costApproval': cost_token(estimate)})
+        def send_estimate(result):
+            self.send_json({**result, 'costApproval': cost_token(result['costEstimate'])})
 
         with self.server.course_request(workspace, request_id):
             if action == 'course':
@@ -301,7 +303,7 @@ class Handler(BaseHTTPRequestHandler):
                         data, request_id, material, approve_cost,
                         on_usage=store.usage_recorder(workspace, 'material_course', request_id))
                     if 'costEstimate' in result:
-                        return send_estimate(result['costEstimate'])
+                        return send_estimate(result)
                     course = result['course']
                     store.insert(workspace, [course])
                 return self.send_json({'course': present_course(course)})
@@ -316,7 +318,7 @@ class Handler(BaseHTTPRequestHandler):
                     on_usage=store.usage_recorder(workspace, 'coach_action', f'{material_id}/{request_id}'),
                     library=store, workspace=workspace)
                 if 'costEstimate' in result:
-                    return send_estimate(result['costEstimate'])
+                    return send_estimate(result)
                 turn = result['turn']
                 turn['id'] = request_id
                 store.add_turn(workspace, material_id, turn)
@@ -420,7 +422,11 @@ class Handler(BaseHTTPRequestHandler):
                                       emit_usage=lambda usage: emit({'type': 'usage', 'usage': usage}),
                                       emit_trace=lambda trace: emit({'type': 'mcp_trace', 'trace': trace}),
                                       record_usage=record_usage)
-            result = graph.invoke(graph_input, config, context=context, durability='sync')
+            try:
+                result = graph.invoke(graph_input, config, context=context, durability='sync')
+            except LearningSafetyError:
+                graph.checkpointer.delete_thread(config['configurable']['thread_id'])
+                raise
             course = result.get('course')
             if course is None:
                 emit(result['research_prompt'])
@@ -437,6 +443,9 @@ class Handler(BaseHTTPRequestHandler):
             handler()
         except ApiError as error:
             self.send_json({'error': str(error)}, error.status)
+        except ModerationError as error:
+            status = HTTPStatus.SERVICE_UNAVAILABLE if error.decision['status'] == 'unavailable' else HTTPStatus.BAD_REQUEST
+            self.send_json({'error': str(error), 'moderation': error.decision}, status)
         except ValueError as error:
             self.send_json({'error': str(error)}, HTTPStatus.BAD_REQUEST)
         except ModelError as error:

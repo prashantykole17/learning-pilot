@@ -8,14 +8,17 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 
-from .agent import adapt, assemble_course, event, locate_quiz, remember, require_active, score_answers, timestamp
+from .agent import (add_review, add_stretch, assemble_course, event, locate_quiz, remember, require_active, score_answers,
+                    timestamp, unstarted_questions)
+from .assessment import passed_assessment
 from .coach import (ACTIONS, coach_passages, coach_payload, coach_response, estimate_material_course,
                     estimate_requests, material_batches, material_curriculum)
 from .curriculum import Brief, demo_curriculum, get_curated_sources, parse_date, supply_aws_documentation, valid_text
 from .library import reuse_curriculum
-from .model import ModelError, providers_for, research_sources, write_curriculum
+from .model import ModelError, research_sources, write_curriculum
+from .moderation import ModerationError, moderate_learning_request
 from .observability import McpTrace
-from .policy import POLICY_VERSION, validate_external_text
+from .policy import POLICY_VERSION, validate_external_text, validate_learning_content, validate_learning_request
 from .usage import UsageMeter, combine_usage
 
 
@@ -49,6 +52,7 @@ class WorkflowState(TypedDict, total=False):
     material_batches: list
     coverage: dict
     assessment: dict
+    moderation: dict
 
 
 @dataclass
@@ -70,13 +74,21 @@ def thread_config(workspace, course_id):
 def reporter(state, context):
     activity = list(state.get('activity', []))
 
-    def report(tool, title, body, *, memory=None):
+    def report(tool, title, body, *, memory=None, moderation=None):
         entry = event(tool, title, body, memory=memory)
+        if moderation:
+            entry['moderation'] = moderation
         activity.append(entry)
         if context.emit:
             context.emit(entry)
 
     return activity, report
+
+
+def report_moderation(report, decision):
+    title = {'allowed': 'Learning request allowed', 'blocked': 'Learning request blocked',
+             'local_only': 'Local safety check passed', 'unavailable': 'AI moderation unavailable'}[decision['status']]
+    report('Safety', title, decision['detail'], moderation=decision)
 
 
 def meter_for(state, context, stage):
@@ -98,12 +110,18 @@ def prepare_course(state: WorkflowState, runtime: Runtime[WorkflowContext]):
     if mode == 'ai' and context.agent.model is None:
         raise ValueError('AI Research requires an OPENAI_API_KEY. Configure the key and restart the server, or select Library First.')
     activity, report = reporter(state, context)
+    try:
+        decision = moderate_learning_request(context.agent.model, brief.skill, brief.goal)
+    except ModerationError as error:
+        report_moderation(report, error.decision)
+        raise
+    report_moderation(report, decision)
     report('Goal', 'Learning goal received', brief.goal, memory=('shortTerm', 'Loaded'))
     if mode == 'ai':
         report('Memory', 'Approved library lookup skipped', 'AI Research was selected to build a fresh course.',
                memory=('semantic', 'Skipped'))
     route = 'research_prompt' if mode == 'ai' else 'lookup' if context.library is not None else 'builtin'
-    return {'mode': mode, 'brief': brief.as_json(), 'activity': activity, 'route': route}
+    return {'mode': mode, 'brief': brief.as_json(), 'activity': activity, 'moderation': decision, 'route': route}
 
 
 def lookup_course(state: WorkflowState, runtime: Runtime[WorkflowContext]):
@@ -136,6 +154,8 @@ def await_research_approval(state: WorkflowState, runtime: Runtime[WorkflowConte
     if choice not in ('live', 'builtin'):
         raise ValueError('Choose live research or a built-in plan.')
     context = runtime.context
+    brief = Brief.read(state['brief'])
+    validate_learning_request(brief.skill, brief.goal)
     activity, report = reporter(state, context)
     report('Memory', 'Research decision restored', 'The workflow resumed the same request from its saved brief and approval step.',
            memory=('scratchpad', 'Resumed'))
@@ -143,12 +163,11 @@ def await_research_approval(state: WorkflowState, runtime: Runtime[WorkflowConte
         if state['mode'] == 'demo' and context.library is not None:
             report('Memory', 'Rechecking the approved plan library', 'A matching plan may have been approved while this request was paused.',
                    memory=('semantic', 'Read'))
-            approved = context.library.find_approved(Brief.read(state['brief']))
+            approved = context.library.find_approved(brief)
             if approved is not None:
                 return {'approved': approved, 'activity': activity, 'route': 'reuse'}
         if context.agent.model is None:
             raise ValueError('Configure OpenAI before approving live research.')
-        brief = Brief.read(state['brief'])
         validate_external_text(brief.skill, brief.goal)
         report('Approval', 'Live research approved', 'The learner approved OpenAI and public MCP research for this plan.')
     else:
@@ -162,8 +181,7 @@ def research_public_sources(state: WorkflowState, runtime: Runtime[WorkflowConte
     activity, report = reporter(state, context)
     meter = meter_for(state, context, 'research')
     trace = McpTrace(context.emit_trace)
-    names = ', '.join(provider.title for provider in providers_for(brief.skill))
-    report('Research', 'Searching public learning resources', f'Available search tools: {names}.')
+    report('Research', 'Selecting a search provider', 'The agent matches the skill to the MCP tools that cover it.')
     sources = research_sources(meter, brief, trace, context.agent.mcp_gate)
     retrieved = [source for source in sources if source['origin'] != 'Curated']
     if retrieved:
@@ -203,6 +221,8 @@ def use_approved_plan(state: WorkflowState, runtime: Runtime[WorkflowContext]):
     approved = state['approved']
     activity, report = reporter(state, runtime.context)
     modules, research = reuse_curriculum(brief, approved)
+    validate_learning_content(modules)
+    validate_learning_content(research)
     search = 'Local semantic search' if approved.get('semanticMatch') else 'Skill and keyword search'
     report('Memory', 'Approved curriculum loaded',
            f"{search} matched a {approved['weeks']}-week {approved['level'].lower()} curriculum for {brief.skill}. The agent schedules it for this learner with fresh progress.",
@@ -224,6 +244,7 @@ def schedule_course(state: WorkflowState, runtime: Runtime[WorkflowContext]):
     activity, report = reporter(state, runtime.context)
     course = assemble_course(Brief.read(state['brief']), state['modules'], state['source'], state['research'], state['course_id'])
     course['generationMode'] = state['mode']
+    course['moderation'] = state.get('moderation')
     if state.get('usage') is not None:
         course['usage'] = state['usage']
         course['mcpTrace'] = state['trace']
@@ -308,7 +329,6 @@ def course_workflow(checkpointer):
 def prepare_coach_turn(state: WorkflowState, runtime: Runtime[WorkflowContext]):
     agent = runtime.context.agent
     data = state['data']
-    agent.require_coach_access(data)
     question = data.get('question', '')
     if not isinstance(question, str) or not isinstance(data.get('action'), str):
         raise ValueError('Choose a coach action and enter a text question.')
@@ -319,8 +339,10 @@ def prepare_coach_turn(state: WorkflowState, runtime: Runtime[WorkflowContext]):
         raise ValueError('Enter a question of up to 1,000 characters.')
     if question and not valid_text(question, 1000):
         raise ValueError('Keep your request within 1,000 characters.')
-    validate_external_text(question)
-    return {'question': question, 'evidence': agent.coach_evidence(state.get('course'), state['history'])}
+    agent.require_coach_access(data)
+    decision = moderate_learning_request(agent.model, question)
+    return {'question': question, 'moderation': decision,
+            'evidence': agent.coach_evidence(state.get('course'), state['history'])}
 
 
 def retrieve_material_passages(state: WorkflowState, runtime: Runtime[WorkflowContext]):
@@ -334,6 +356,7 @@ def retrieve_material_passages(state: WorkflowState, runtime: Runtime[WorkflowCo
 
     passages, retrieval = coach_passages(material, state['data']['action'], state['question'],
                                          state['history'], state['evidence'], rank_semantic)
+    validate_learning_content(passages)
     return {'passages': passages, 'retrieval': retrieval}
 
 
@@ -358,19 +381,24 @@ def review_coach_cost(state: WorkflowState, runtime: Runtime[WorkflowContext]):
 
 def answer_from_material(state: WorkflowState, runtime: Runtime[WorkflowContext]):
     context = runtime.context
-    return {'turn': coach_response(context.agent.model, state['material'], state['data']['action'],
-                                  state['question'], state['passages'], state['coach_payload'], state['retrieval'],
-                                  context.emit_usage)}
+    turn = coach_response(context.agent.model, state['material'], state['data']['action'],
+                          state['question'], state['passages'], state['coach_payload'], state['retrieval'],
+                          context.emit_usage)
+    return {'turn': {**turn, 'moderation': state['moderation']}}
 
 
 def prepare_material_course(state: WorkflowState, runtime: Runtime[WorkflowContext]):
-    runtime.context.agent.require_coach_access(state['data'])
     brief = Brief.read(state['data'])
-    validate_external_text(brief.skill, brief.goal)
+    context = runtime.context
+    context.agent.require_coach_access(state['data'])
+    decision = moderate_learning_request(context.agent.model, brief.skill, brief.goal)
     batches = material_batches(state['material'], brief)
-    return {'brief': brief.as_json(), 'material_batches': batches,
-            'activity': [event('Reading', 'Document organized into weekly readings',
-                               f"Selected passages from {state['material']['name']} for {brief.weeks} weeks.")]}
+    validate_learning_content(batches)
+    activity, report = reporter(state, context)
+    report_moderation(report, decision)
+    report('Reading', 'Document organized into weekly readings',
+           f"Selected passages from {state['material']['name']} for {brief.weeks} weeks.")
+    return {'brief': brief.as_json(), 'moderation': decision, 'material_batches': batches, 'activity': activity}
 
 
 def review_material_course_cost(state: WorkflowState, runtime: Runtime[WorkflowContext]):
@@ -395,7 +423,7 @@ def schedule_material_course(state: WorkflowState):
     material = state['material']
     course = assemble_course(Brief.read(state['brief']), state['modules'], 'coach', None, state['course_id'])
     course.update(materialId=material['id'], materialName=material['name'], materialCoverage=state['coverage'],
-                  generationMode='ai', usage=state['usage'], activity=list(state['activity']))
+                  generationMode='ai', usage=state['usage'], activity=list(state['activity']), moderation=state['moderation'])
     remember(course, event('Scheduling', 'Study plan saved', 'Lessons and quizzes are ready in your workspace.'))
     return {'course': course}
 
@@ -411,10 +439,19 @@ def grade_assessment(state: WorkflowState):
     if any(attempt.get('requestId') == data['requestId'] for attempt in course['attempts']):
         return {'route': 'done'}
     index, quiz = locate_quiz(course, data['quizId'])
-    missed = score_answers(quiz['questions'], data['answers'])
+    prior = [attempt for attempt in course['attempts'] if attempt['quizId'] == quiz['id']]
+    if any(passed_assessment(attempt['correct'], attempt['total']) for attempt in prior):
+        raise ValueError('You have already passed this assessment.')
+    review_id = prior[-1].get('reviewSessionId') if prior else None
+    if review_id and review_id not in course['completed']:
+        raise ValueError('Complete the review in this assessment’s week before retaking it.')
+    questions = quiz['questions'] if prior else unstarted_questions(course['weeks'][index])
+    missed = score_answers(questions, data['answers'])
     study_date = parse_date(data['today']) if data['today'] is not None else date.today()
-    total = len(quiz['questions'])
-    return {'route': 'adapt', 'assessment': {'index': index, 'missed': missed, 'date': study_date, 'total': total}}
+    quiz['questions'] = questions
+    total = len(questions)
+    return {'route': 'adapt', 'assessment': {'index': index, 'missed': missed, 'date': study_date,
+                                            'total': total, 'firstAttempt': not prior, 'minutes': quiz['minutes']}}
 
 
 def adapt_study_plan(state: WorkflowState):
@@ -422,13 +459,20 @@ def adapt_study_plan(state: WorkflowState):
     supply_aws_documentation(course)
     correct = result['total'] - len(result['missed'])
     percent = int(correct / result['total'] * 100 + .5)
-    change = adapt(course, result['index'], result['missed'], result['date'])
+    passed = passed_assessment(correct, result['total'])
+    if not passed:
+        adaptation = add_review(course, result['index'], result['missed'])
+    elif not result['missed'] and result['firstAttempt']:
+        adaptation = {'change': add_stretch(course, result['index'], result['date'])}
+    else:
+        adaptation = {'change': 'Passed. Your weekly assessment is complete.'}
     course['attempts'].append({'quizId': data['quizId'], 'requestId': data['requestId'], 'answers': data['answers'],
-                               'correct': correct, 'total': result['total'], 'percent': percent,
-                               'date': timestamp(), 'change': change})
-    remember(course, event('Assessment', 'Assessment graded', f"{correct} of {result['total']} correct ({percent}%).",
+                               'correct': correct, 'total': result['total'], 'percent': percent, 'passed': passed,
+                               'date': timestamp(), 'minutes': result['minutes'], **adaptation})
+    outcome = 'Passed' if passed else 'Review required'
+    remember(course, event('Assessment', 'Assessment graded', f"{outcome} · {correct} of {result['total']} correct ({percent}%).",
                            memory=('episodic', 'Saved')))
-    remember(course, event('Adaptation', 'Study plan reviewed', change, memory=('episodic', 'Used')))
+    remember(course, event('Adaptation', 'Study plan reviewed', adaptation['change'], memory=('episodic', 'Used')))
     return {}
 
 

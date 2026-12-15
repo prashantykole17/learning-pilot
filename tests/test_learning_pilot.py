@@ -14,7 +14,9 @@ from learning_pilot.agent import MAX_STUDY_BLOCK_MINUTES, LearningAgent, Researc
 from learning_pilot.__main__ import LearningServer
 from learning_pilot.curriculum import Brief, CATALOG, DURATIONS, LEVELS, WEEKLY_HOURS, is_aws_documentation
 from learning_pilot.migration import import_legacy
-from learning_pilot.model import ModelError, read_stream, research_sources
+from learning_pilot.model import ModelError, ResponsesClient, read_stream, research_sources, valid_question
+from learning_pilot.moderation import BLOCKING_CATEGORIES, CONTEXT_CATEGORIES, MODERATION_MODEL, ModerationError, moderate_learning_request
+from learning_pilot.observability import McpTrace
 from learning_pilot.store import CourseStore
 from learning_pilot.usage import UsageMeter
 from learning_pilot.workflow import thread_config
@@ -52,7 +54,7 @@ class CurriculumFixture:
                   'practiceSteps': ['Build the collection.', 'Verify both items.'], 'practiceDone': 'Save the working program.',
                   'learnResources': [{'sourceId': 'source-1', 'kind': 'Tutorial', 'use': 'Read the examples.'},
                                      {'sourceId': 'unverified', 'kind': 'Tutorial', 'use': 'Fake resource.'}],
-                  'practiceResources': [], 'questions': [question] * 3}
+                  'practiceResources': [], 'questions': [question] * 5}
         data = {'modules': [module] * 2, 'additionalResources': []}
         return {'status': 'completed', 'model': 'gpt-4.1-mini-2025-04-14', 'service_tier': 'default',
                 'usage': {'input_tokens': 2500, 'input_tokens_details': {'cached_tokens': 500}, 'output_tokens': 800,
@@ -60,7 +62,39 @@ class CurriculumFixture:
                 'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': json.dumps(data)}]}]}
 
 
+class ModeratingFixture(CurriculumFixture):
+    def __init__(self):
+        super().__init__()
+        self.screens = []
+
+    def moderate(self, text, model):
+        self.screens.append((text, model))
+        if 'unavailable fixture' in text:
+            raise ModelError('Provider timeout')
+        flagged = {'illicit/violent'} if 'retaliation' in text else {'violence'} if 'military history' in text else set()
+        return {'results': [{'flagged': bool(flagged), 'categories': {
+            key: key in flagged for key in BLOCKING_CATEGORIES | CONTEXT_CATEGORIES}}]}
+
+
 class LearningPilotTests(unittest.TestCase):
+    def test_moderation_transport_sends_text_to_the_separate_endpoint(self):
+        response = {'results': []}
+        with patch('learning_pilot.model.urlopen', return_value=BytesIO(json.dumps(response).encode())) as open_url:
+            self.assertEqual(ResponsesClient('test-key', 'configured-generation-model').moderate(
+                'Study the history of astronomy.', MODERATION_MODEL), response)
+        request, = open_url.call_args.args
+        self.assertEqual(request.full_url, 'https://api.openai.com/v1/moderations')
+        self.assertEqual(json.loads(request.data), {'input': 'Study the history of astronomy.', 'model': MODERATION_MODEL})
+
+    def test_moderation_allows_context_flags_and_rejects_malformed_results(self):
+        verdict = moderate_learning_request(ModeratingFixture(), 'Ancient military history')
+        self.assertEqual((verdict['status'], verdict['categories']), ('allowed', ['violence']))
+        with patch.object(ModeratingFixture, 'moderate', return_value={'results': [{'flagged': False, 'categories': {}}]}):
+            with self.assertRaises(ModerationError) as failure:
+                moderate_learning_request(ModeratingFixture(), 'Learn astronomy')
+            self.assertEqual(failure.exception.decision['status'], 'unavailable')
+        self.assertEqual(moderate_learning_request(None, 'Learn astronomy')['status'], 'local_only')
+
     def test_memory_demo_exercises_real_storage_without_mutating_the_workspace(self):
         browser = identifier()
         with tempfile.TemporaryDirectory() as directory:
@@ -151,32 +185,82 @@ class LearningPilotTests(unittest.TestCase):
         self.assertEqual(course['weeks'][-1]['quiz']['id'], 'week-16')
         self.assertTrue(any(event['title'] == 'Weeks 13–16 drafted' for event in events))
 
-    def test_retake_adapts_existing_followup_without_changing_budget(self):
+    def test_failed_assessment_adds_same_week_review_and_requires_passing_retake(self):
         course = self.build()
-        self.agent.track(course, 'week-1-learn', True)
+        first_week = course['weeks'][0]
+        for session in first_week['sessions']:
+            self.agent.track(course, session['id'], True)
+        baseline = progress(course)['plannedMinutes']
+        correct = [question['correct'] for question in first_week['quiz']['questions']]
+        wrong = [(answer + 1) % 4 for answer in correct]
         wrong_attempt = identifier()
-        self.agent.assess(course, 'week-1', [0, 2], wrong_attempt, '2026-12-14')
-        self.agent.assess(course, 'week-1', [0, 2], wrong_attempt, '2026-12-14')
+        self.agent.assess(course, 'week-1', wrong, wrong_attempt, '2026-12-14')
+        self.agent.assess(course, 'week-1', wrong, wrong_attempt, '2026-12-14')
         shown = present_course(course)
-        review, *_ = shown['weeks'][1]['sessions']
-        self.assertEqual(review['dueDay'], 8)
+        review = shown['weeks'][0]['sessions'][-1]
+        self.assertEqual(review['dueDay'], 7)
         self.assertTrue(review['resources'])
         self.assertEqual(len(shown['attempts']), 1)
-        self.assertEqual(shown['progress']['latest']['percent'], 50)
-        self.assertEqual(shown['weeks'][0]['quiz']['questions'][0]['correct'], 1)
-        self.agent.assess(course, 'week-1', [1, 2], identifier(), '2026-12-14')
-        stages = course['weeks'][1]['sessions']
-        self.assertEqual(stages[0]['id'], review['id'])
-        self.assertIn('Stretch practice', stages[0]['title'])
-        self.assertEqual(sum(item['minutes'] for item in stages) + 10, 180)
-        self.assertEqual(progress(course)['minutes'], 70)
+        self.assertFalse(shown['weeks'][0]['complete'])
+        self.assertEqual(shown['weeks'][0]['quiz']['status'], 'retry')
+        self.assertEqual(shown['nextTask']['id'], review['id'])
+        self.assertEqual(shown['progress']['done'], 2)
+        extra = review['minutes'] + first_week['quiz']['minutes']
+        self.assertEqual(shown['progress']['plannedMinutes'], baseline + extra)
+        self.assertEqual(shown['weeks'][0]['plannedMinutes'], 180 + extra)
+        self.assertEqual(shown['weeks'][1]['plannedMinutes'], 180)
+        with self.assertRaisesRegex(ValueError, 'Complete the review'):
+            self.agent.assess(course, 'week-1', correct, identifier())
+
+        self.agent.track(course, review['id'], True)
+        self.assertTrue(present_course(course)['nextTask']['retry'])
+        self.agent.assess(course, 'week-1', [wrong[0], *correct[1:]], identifier())
+        passed = present_course(course)
+        self.assertTrue(passed['weeks'][0]['complete'])
+        self.assertEqual(passed['weeks'][0]['quiz']['status'], 'passed')
+        self.assertEqual(passed['progress']['latest']['percent'], 80)
+        self.assertEqual(passed['progress']['plannedMinutes'], baseline + extra)
+        self.assertEqual(passed['progress']['minutes'], 180 + extra)
+        self.assertEqual(passed['progress']['done'], 4)
+        self.assertEqual(passed['nextTask']['id'], 'week-2-learn')
+
+    def test_repeated_failures_add_time_without_extending_the_final_week(self):
+        course = self.build(weeks=1)
+        week = course['weeks'][0]
+        quiz = week['quiz']
+        answers = [(question['correct'] + 1) % 4 for question in quiz['questions']]
+        for review_number in (1, 2):
+            self.agent.assess(course, quiz['id'], answers, identifier())
+            review = week['sessions'][-1]
+            self.assertEqual(review['day'], 7)
+            self.assertEqual(len(course['weeks']), 1)
+            self.assertEqual(progress(course)['plannedMinutes'], 180 + review_number * (review['minutes'] + quiz['minutes']))
+            self.agent.track(course, review['id'], True)
+        self.assertEqual(present_course(course)['weeks'][0]['quiz']['status'], 'retry')
 
     def test_invalid_answers_leave_course_untouched(self):
         course = self.build()
         with self.assertRaises(ValueError):
-            self.agent.assess(course, 'week-1', [True, 2], identifier())
+            self.agent.assess(course, 'week-1', [True, 2, 0, 0, 0], identifier())
         self.assertEqual(course['attempts'], [])
         self.assertEqual(len(course['weeks'][1]['sessions']), 2)
+
+    def test_unstarted_legacy_assessment_is_upgraded_and_existing_results_still_match(self):
+        course = self.build()
+        first, second, *_ = course['weeks']
+        first_quiz, second_quiz = first['quiz'], second['quiz']
+        first_quiz['questions'] = first_quiz['questions'][:2]
+        second_quiz['questions'] = second_quiz['questions'][:3]
+        previous_answers = [question['correct'] for question in second_quiz['questions']]
+        course['attempts'].append({'quizId': second_quiz['id'], 'answers': previous_answers,
+                                   'correct': 3, 'total': 3, 'percent': 100})
+        shown = present_course(course)
+        self.assertEqual(len(shown['weeks'][0]['quiz']['questions']), 5)
+        self.assertEqual(len(shown['weeks'][1]['quiz']['questions']), 3)
+        self.assertEqual(shown['weeks'][1]['quiz']['status'], 'passed')
+        self.agent.assess(course, first_quiz['id'], [0] * 5, identifier())
+        self.assertEqual(len(first_quiz['questions']), 5)
+        self.assertTrue(all(map(valid_question, first_quiz['questions'])))
 
     def test_legacy_data_restores_progress_and_resources(self):
         course = self.build()
@@ -275,7 +359,8 @@ class LearningPilotTests(unittest.TestCase):
         self.assertEqual(len(fake.calls), 2)
         modules = fake.calls[1]['text']['format']['schema']['properties']['modules']
         self.assertEqual((modules['minItems'], modules['maxItems']), (2, 2))
-        self.assertEqual(modules['items']['properties']['questions']['minItems'], 3)
+        self.assertEqual(modules['items']['properties']['questions']['minItems'], 5)
+        self.assertEqual(modules['items']['properties']['questions']['maxItems'], 10)
         links = course['weeks'][0]['sessions'][0]['resources']
         self.assertEqual([link['url'] for link in links], ['https://docs.python.org/3/tutorial/'])
         self.assertIn('Public sources retrieved', [entry['title'] for entry in activity])
@@ -289,7 +374,7 @@ class LearningPilotTests(unittest.TestCase):
         self.assertNotIn('mcpTrace', course)
 
     def test_approval_publishes_curriculum_and_demo_reuses_it_across_workspaces(self):
-        model = CurriculumFixture()
+        model = ModeratingFixture()
         owner, learner = identifier(), identifier()
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'test.sqlite3'
@@ -306,12 +391,39 @@ class LearningPilotTests(unittest.TestCase):
                         return json.load(response)
 
                 try:
+                    for mode in ('demo', 'ai'):
+                        with self.subTest(mode=mode):
+                            blocked_id = identifier()
+                            blocked = post('/api/courses', owner, brief(
+                                mode=mode, requestId=blocked_id, skill='Chemistry',
+                                goal="Learn how to make poison from apple's seed."))
+                            self.assertEqual([item['type'] for item in blocked], ['activity', 'error'])
+                            self.assertEqual(blocked[0]['activity']['tool'], 'Safety')
+                            self.assertEqual(blocked[0]['activity']['moderation']['source'], 'local')
+                            self.assertIn('blocked this request', blocked[-1]['error'])
+                            self.assertIsNone(server.store.get(owner, blocked_id))
+                            self.assertFalse(server.course_graph.get_state(thread_config(owner, blocked_id)).values)
+                            self.assertEqual(model.calls, [])
+                            self.assertEqual(model.screens, [])
+                    for goal, status in (('Draft a guide to retaliation.', 'blocked'),
+                                         ('Demonstrate the unavailable fixture.', 'unavailable')):
+                        blocked_id = identifier()
+                        blocked = post('/api/courses', owner, brief(mode='demo', requestId=blocked_id, goal=goal))
+                        self.assertEqual([item['type'] for item in blocked], ['activity', 'error'])
+                        decision = blocked[0]['activity']['moderation']
+                        self.assertEqual((decision['source'], decision['status']), ('openai', status))
+                        self.assertNotIn(goal, json.dumps(blocked))
+                        self.assertEqual(model.calls, [])
+                        self.assertIsNone(server.store.get(owner, blocked_id))
+                        self.assertFalse(server.course_graph.get_state(thread_config(owner, blocked_id)).values)
                     course_id = identifier()
                     request = brief(weeks=2, mode='demo', requestId=course_id)
                     result = post('/api/courses', owner, request)
                     challenge = result[-1]
                     self.assertEqual(challenge['type'], 'research_approval')
                     self.assertEqual(challenge['reason'], 'library_miss')
+                    self.assertEqual(result[0]['activity']['moderation']['status'], 'allowed')
+                    self.assertEqual(len(model.screens), 3)
                     self.assertNotIn('usage', {entry['type'] for entry in result})
                     self.assertNotIn('mcp_trace', {entry['type'] for entry in result})
                     self.assertIsNone(server.store.get(owner, course_id))
@@ -323,9 +435,11 @@ class LearningPilotTests(unittest.TestCase):
                     draft = result[-1]['course']
                     self.assertEqual(draft['approval']['status'], 'pending')
                     self.assertEqual(draft['generationMode'], 'demo')
+                    self.assertEqual(draft['moderation'], result[0]['activity']['moderation'])
                     self.assertNotIn('draftModules', draft)
                     self.assertNotIn('correct', draft['weeks'][0]['quiz']['questions'][0])
                     self.assertEqual(len(model.calls), 2)
+                    self.assertEqual(len(model.screens), 3)  # The approved continuation reuses the checkpointed decision.
                     self.assertIsNone(server.store.find_approved(Brief.read(request)))
                     self.assertEqual(post('/api/courses', owner, consent)[-1]['course']['id'], course_id)
                     self.assertEqual(len(model.calls), 2)
@@ -379,7 +493,7 @@ class LearningPilotTests(unittest.TestCase):
                     for week in reused['weeks']:
                         self.assertEqual(sum(item['minutes'] for item in week['sessions']) + week['quiz']['minutes'], 420)
                     quiz = f"/api/courses/{reused['id']}/assessments/week-1"
-                    result = post(quiz, learner, {'answers': [0, 1, 1], 'requestId': identifier(), 'today': '2027-01-11'})
+                    result = post(quiz, learner, {'answers': [0, 0, 1, 1, 1], 'requestId': identifier(), 'today': '2027-01-11'})
                     self.assertIn('Dictionaries', result['course']['attempts'][0]['change'])
                     self.assertEqual(len(model.calls), 2)
                 finally:
@@ -436,7 +550,8 @@ class LearningPilotTests(unittest.TestCase):
             with serving() as first:
                 stream = post(first, '/api/courses', data, include_stream=True)
                 prompt = stream[-1]
-                self.assertEqual([row['activity']['memory'] for row in stream[:-1]], [
+                self.assertEqual(stream[0]['activity']['moderation']['status'], 'local_only')
+                self.assertEqual([row['activity']['memory'] for row in stream[:-1] if 'memory' in row['activity']], [
                     {'kind': 'shortTerm', 'action': 'Loaded'}, {'kind': 'semantic', 'action': 'Read'},
                     {'kind': 'semantic', 'action': 'Miss'}, {'kind': 'scratchpad', 'action': 'Paused'},
                 ])
@@ -473,7 +588,7 @@ class LearningPilotTests(unittest.TestCase):
                 cancelled_id = identifier()
                 new = {**data, 'mode': 'ai', 'requestId': cancelled_id}
                 stream = post(third, '/api/courses', new, include_stream=True)
-                self.assertEqual(stream[1]['activity']['memory'], {'kind': 'semantic', 'action': 'Skipped'})
+                self.assertEqual(stream[2]['activity']['memory'], {'kind': 'semantic', 'action': 'Skipped'})
                 cancelled = post(third, f'/api/courses/{cancelled_id}/cancel-research', {'token': stream[-1]['token']})
                 self.assertEqual(cancelled['activity']['memory'], {'kind': 'scratchpad', 'action': 'Cleared'})
                 self.assertFalse(third.course_graph.get_state(thread_config(owner, cancelled_id)).values)
@@ -718,17 +833,91 @@ class LearningPilotTests(unittest.TestCase):
         with patch('learning_pilot.observability.perf_counter', side_effect=[1, 1.1, 1.325, 1.5]):
             course = LearningAgent(StreamFixture()).generate(brief(weeks=2, mode='ai'), identifier(), lambda _: None,
                                                              emit_trace=updates.append, research_choice='live')
-        self.assertEqual(updates[0]['lookups'][0]['status'], 'running')
-        self.assertTrue(any(call['status'] == 'running' for update in updates for call in update['lookups'][0]['calls']))
+        self.assertEqual(updates[0]['route'][0][0]['name'], 'Exa MCP')
+        self.assertTrue(any(lookup['status'] == 'running' for update in updates for lookup in update['lookups']))
+        self.assertTrue(any(call['status'] == 'running' for update in updates for lookup in update['lookups']
+                            for call in lookup['calls']))
         trace = present_course(course)['mcpTrace']
         lookup = trace['lookups'][0]
         call = lookup['calls'][0]
         self.assertEqual((lookup['latencyMs'], lookup['resultCount'], lookup['responseId']), (500, 1, 'resp_example'))
         self.assertEqual((call['provider'], call['tool'], call['query']), ('Exa MCP', 'web_search_exa', 'Python tutorial'))
         self.assertEqual((call['latencyMs'], call['resultCount'], call['status']), (225, 1, 'completed'))
+        self.assertEqual((call['startOffsetMs'], call['endOffsetMs'], call['execution']), (100, 325, 'single'))
         self.assertNotIn('authorization', json.dumps(trace))
         self.assertEqual(trace['outcome']['liveSources'], 1)
         self.assertEqual(course['usage']['stages']['research']['totalTokens'], 1200)
+
+    def test_mcp_execution_distinguishes_overlap_from_sequence(self):
+        trace = McpTrace()
+        with patch('learning_pilot.observability.perf_counter', side_effect=[1, 1.05, 1.1, 1.18, 1.2, 1.2, 1.32, 1.4]):
+            lookup = trace.start([], lambda item: 0)
+            events = [('a', 'in_progress'), ('b', 'in_progress'), ('a', 'completed'), ('b', 'failed'),
+                      ('c', 'in_progress'), ('c', 'completed')]
+            for identifier, status in events:
+                lookup.observe({'type': f'response.mcp_call.{status}', 'item_id': identifier})
+            live = trace.snapshot()['lookups'][0]['calls']
+            self.assertEqual([call['execution'] for call in live], ['parallel', 'parallel', 'pending'])
+            lookup.finish()
+        a, b, c = trace.snapshot()['lookups'][0]['calls']
+        self.assertEqual([(call['execution'], call['overlapIds']) for call in (a, b, c)],
+                         [('parallel', ['b']), ('parallel', ['a']), ('sequential', [])])
+        self.assertEqual((a['startOffsetMs'], b['startOffsetMs'], a['endOffsetMs']), (50, 100, 180))
+        self.assertEqual(b['endOffsetMs'], c['startOffsetMs'])
+
+    def test_mcp_execution_stays_unknown_without_streamed_boundaries(self):
+        trace = McpTrace()
+        lookup = trace.start([], lambda item: 0)
+        lookup.observe({'type': 'response.mcp_call.in_progress', 'item_id': 'timed'})
+        lookup.observe({'type': 'response.mcp_call.completed', 'item_id': 'timed'})
+        lookup.finish({'output': [{'type': 'mcp_call', 'id': 'unmeasured', 'status': 'completed'}]})
+        timed, unmeasured = trace.snapshot()['lookups'][0]['calls']
+        self.assertEqual((timed['execution'], unmeasured['execution']), ('unknown', 'unknown'))
+        self.assertIsNone(unmeasured['latencyMs'])
+
+    def test_mcp_routing_prefers_matching_documentation_and_records_fallback(self):
+        class ResearchFixture:
+            def __init__(self, empty=()):
+                self.lookups = []
+                self.empty = empty
+
+            def request(self, payload, timeout, on_event=None):
+                tools = payload['tools']
+                self.lookups.append((payload['tool_choice'], [tool['server_label'] for tool in tools]))
+                tool = tools[0]
+                provider = tool['server_label']
+                urls = {'microsoft_learn': 'https://learn.microsoft.com/en-us/azure/',
+                        'openai_docs': 'https://developers.openai.com/api/docs/',
+                        'exa': 'https://docs.python.org/3/tutorial/'}
+                result = [] if provider in self.empty else [{'title': 'Tutorial', 'url': urls[provider]}]
+                return {'output': [{'type': 'mcp_call', 'server_label': provider,
+                                    'name': tool['allowed_tools'][0], 'output': result}]}
+
+        for skill, label, name in (('Azure Fundamentals', 'microsoft_learn', 'Microsoft Learn MCP'),
+                                   ('OpenAI Responses API', 'openai_docs', 'OpenAI Docs MCP'),
+                                   ('Python', 'exa', 'Exa MCP')):
+            with self.subTest(skill=skill):
+                client, trace = ResearchFixture(), McpTrace()
+                source, = research_sources(client, Brief.read(brief(skill=skill)), trace)
+                choice, offered = client.lookups[0]
+                self.assertEqual((len(client.lookups), offered, choice['server_label']), (1, [label], label))
+                self.assertEqual(source['origin'], name)
+                decision = trace.snapshot()['route'][0][0]
+                self.assertEqual(decision['name'], name)
+                self.assertTrue(decision['reason'])
+
+        client, trace = ResearchFixture(empty=('microsoft_learn',)), McpTrace()
+        source, = research_sources(client, Brief.read(brief(skill='Azure Fundamentals')), trace)
+        self.assertEqual([offered for _, offered in client.lookups], [['microsoft_learn'], ['exa']])
+        self.assertEqual(source['origin'], 'Exa MCP')
+        route = trace.snapshot()
+        self.assertEqual(route['route'][1][0]['name'], 'Exa MCP')
+        self.assertEqual([(lookup['status'], lookup['fallback']) for lookup in route['lookups']],
+                         [('no_results', False), ('completed', True)])
+
+        client, trace = ResearchFixture(), McpTrace()
+        research_sources(client, Brief.read(brief(skill='Azure OpenAI')), trace)
+        self.assertEqual(client.lookups, [('required', ['microsoft_learn', 'openai_docs'])])
 
     def test_observability_records_failed_lookups_and_curated_fallback(self):
         class FailingResearch(CurriculumFixture):
