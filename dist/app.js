@@ -279,7 +279,7 @@ function modePicker() {
     <legend>Generation mode</legend>
     <div class="mode-options">
       <label class="mode-choice" for="mode-demo"><input id="mode-demo" type="radio" name="mode" value="demo" aria-labelledby="demo-label" aria-describedby="demo-description" ${selected === 'demo' ? 'checked' : ''}>
-        <span><strong id="demo-label">${modeLabels.demo}</strong><small id="demo-description">${settings.live ? 'Reuse an approved plan. Approve research if there’s no match.' : 'Reuse an approved plan or start with built-in lessons.'}</small></span></label>
+        <span><strong id="demo-label">${modeLabels.demo}</strong><small id="demo-description">${settings.live ? 'Reuse an approved plan. Approve research if there’s no match.' : 'Reuse a course from the approved library.'}</small></span></label>
       <label class="mode-choice" for="mode-ai"><input id="mode-ai" type="radio" name="mode" value="ai" aria-labelledby="ai-label" aria-describedby="ai-description" ${selected === 'ai' ? 'checked' : ''} ${settings.live ? '' : 'disabled'}>
         <span><strong id="ai-label">${modeLabels.ai}</strong><small id="ai-description">${settings.live ? 'Approve live research to build a new plan.' : 'Set an OpenAI API key and restart to enable.'}</small></span></label>
     </div>
@@ -1050,7 +1050,7 @@ function researchDecision(reason) {
   researchDialog.returnValue = 'cancel';
   researchDialog.showModal();
   return new Promise(resolve => {
-    researchDialog.addEventListener('close', () => resolve(researchDialog.returnValue), { once: true });
+    researchDialog.addEventListener('close', () => resolve(researchDialog.returnValue === 'live'), { once: true });
   });
 }
 
@@ -1087,8 +1087,8 @@ async function generate(event) {
       rememberResearchRequest(request);
       if (!form.isConnected) return;
       status.textContent = 'Waiting for research approval…';
-      const choice = await researchDecision(result.reason);
-      if (choice === 'cancel') {
+      const approved = await researchDecision(result.reason);
+      if (!approved) {
         forgetResearchRequest(request.requestId);
         main.querySelector('.pending-research')?.remove();
         try {
@@ -1102,10 +1102,10 @@ async function generate(event) {
         return;
       }
       if (!form.isConnected) return;
-      status.textContent = choice === 'live' ? 'Researching and drafting your course…' : 'Building your local plan…';
+      status.textContent = 'Researching and drafting your course…';
       pendingActivity = [];
       showLiveActivity();
-      result = await generationFromStream(await api('/api/courses', { ...request, researchDecision: { token: result.token, choice } }));
+      result = await generationFromStream(await api('/api/courses', { ...request, researchDecision: { token: result.token, choice: 'live' } }));
     }
     const { course } = result;
     if (!course) throw new Error('Research approval is required. Generate the plan again.');

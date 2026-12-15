@@ -10,9 +10,10 @@ from urllib.request import Request, urlopen
 from unittest.mock import patch
 from uuid import uuid4
 
-from learning_pilot.agent import MAX_STUDY_BLOCK_MINUTES, LearningAgent, ResearchApprovalRequired, present_course, progress
+from learning_pilot.agent import (MAX_STUDY_BLOCK_MINUTES, LearningAgent, ResearchApprovalRequired, assemble_course,
+                                  present_course, progress)
 from learning_pilot.__main__ import LearningServer
-from learning_pilot.curriculum import Brief, CATALOG, DURATIONS, LEVELS, WEEKLY_HOURS, is_aws_documentation
+from learning_pilot.curriculum import Brief, CATALOG, DURATIONS, LEVELS, WEEKLY_HOURS, demo_curriculum, is_aws_documentation
 from learning_pilot.migration import import_legacy
 from learning_pilot.model import ModelError, ResponsesClient, read_stream, research_sources, valid_question
 from learning_pilot.moderation import BLOCKING_CATEGORIES, CONTEXT_CATEGORIES, MODERATION_MODEL, ModerationError, moderate_learning_request
@@ -116,7 +117,7 @@ class LearningPilotTests(unittest.TestCase):
             self.assertEqual(demo['scratchpad']['pendingNode'], 'await_research_approval')
             self.assertTrue(demo['scratchpad']['sameCheckpoint'])
             self.assertTrue(demo['scratchpad']['sameRequest'])
-            self.assertEqual(demo['scratchpad']['resumedAs'], 'demo')
+            self.assertEqual(demo['scratchpad']['resumedAs'], 'library')
             self.assertTrue(demo['episodic']['missedConcepts'])
             self.assertTrue(demo['episodic']['scheduledSession'].startswith('Review'))
             self.assertEqual(demo['longTerm']['completedSessions'], 1)
@@ -137,7 +138,8 @@ class LearningPilotTests(unittest.TestCase):
         self.agent = LearningAgent()
 
     def build(self, **overrides):
-        return self.agent.generate(brief(**overrides), identifier(), lambda _: None)
+        details = Brief.read(brief(**overrides))
+        return assemble_course(details, demo_curriculum(details), 'demo', None, identifier())
 
     def test_all_demo_durations_preserve_budget_and_deadlines(self):
         self.assertEqual(DURATIONS, tuple(range(1, 17)))
@@ -293,7 +295,7 @@ class LearningPilotTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'test.sqlite3'
             store = CourseStore(path)
-            original = self.build(mode='demo')
+            original = self.build()
             store.insert(browser, [original])
             store.update(browser, original['id'], lambda course: self.agent.track(course, 'week-1-learn', True))
             with LearningServer(('127.0.0.1', 0), store, self.agent) as server:
@@ -308,7 +310,7 @@ class LearningPilotTests(unittest.TestCase):
                                   data=json.dumps(data).encode() if data is not None else None)
                     with urlopen(req, timeout=5) as response:
                         if route == '/api/courses':
-                            return [json.loads(line) for line in response][-1]['course']
+                            return [json.loads(line) for line in response][-1]
                         return json.load(response)
 
                 try:
@@ -336,8 +338,23 @@ class LearningPilotTests(unittest.TestCase):
                         request(f"/api/courses/{original['id']}/sessions/week-1-learn", {'complete': False}, learner)
                     self.assertEqual(wrong_learner.exception.code, 404)
 
+                    missing_id = identifier()
+                    missing = request('/api/courses', brief(mode='demo', requestId=missing_id), learner)
+                    self.assertIn('No matching approved plan', missing['error'])
+                    self.assertIsNone(store.get(learner, missing_id))
+                    self.assertFalse(server.course_graph.get_state(thread_config(learner, missing_id)).values)
+
+                    seed_owner = identifier()
+                    details = Brief.read(brief())
+                    modules = demo_curriculum(details)
+                    draft = assemble_course(details, modules, 'model', {'status': 'mcp', 'additionalResources': []}, identifier())
+                    draft.update(approval={'status': 'pending'}, draftModules=modules)
+                    store.insert(seed_owner, [draft])
+                    store.approve_plan(seed_owner, draft['id'])
+
                     # The same request ID belongs to separate courses under the two profiles.
-                    new = request('/api/courses', brief(mode='demo', requestId=original['id']), learner)
+                    new = request('/api/courses', brief(mode='demo', requestId=original['id']), learner)['course']
+                    self.assertEqual(new['source'], 'library')
                     self.assertEqual(new['progress']['done'], 0)
                     server.store = CourseStore(path)
                     self.assertEqual(request('/api/workspace', profile=browser)['courses'][0]['progress']['done'], 1)
@@ -365,13 +382,12 @@ class LearningPilotTests(unittest.TestCase):
         self.assertEqual([link['url'] for link in links], ['https://docs.python.org/3/tutorial/'])
         self.assertIn('Public sources retrieved', [entry['title'] for entry in activity])
 
-    def test_demo_mode_uses_no_model_when_ai_is_configured(self):
+    def test_library_miss_waits_for_approval_before_live_generation(self):
         fake = CurriculumFixture()
-        course = LearningAgent(fake).generate(brief(weeks=2, mode='demo'), identifier(), lambda _: None)
-        self.assertEqual(course['source'], 'demo')
+        with self.assertRaises(ResearchApprovalRequired) as pending:
+            LearningAgent(fake).generate(brief(weeks=2, mode='demo'), identifier(), lambda _: None)
+        self.assertEqual(pending.exception.reason, 'library_miss')
         self.assertEqual(fake.calls, [])
-        self.assertNotIn('usage', course)
-        self.assertNotIn('mcpTrace', course)
 
     def test_approval_publishes_curriculum_and_demo_reuses_it_across_workspaces(self):
         model = ModeratingFixture()
@@ -450,14 +466,16 @@ class LearningPilotTests(unittest.TestCase):
                     self.assertEqual(billed['features']['course_builder']['requests'], 2)
                     self.assertEqual(billed['overall']['estimatedCostUsd'], '0.002775')
 
-                    offline_request = brief(weeks=2, mode='ai', requestId=identifier())
-                    offline_challenge = post('/api/courses', learner, offline_request)[-1]
-                    self.assertEqual(offline_challenge['reason'], 'fresh_plan')
-                    offline = post('/api/courses', learner, {
-                        **offline_request, 'researchDecision': {'choice': 'builtin', 'token': offline_challenge['token']},
-                    })[-1]['course']
-                    self.assertEqual(offline['source'], 'demo')
-                    self.assertNotIn('usage', offline)
+                    cancelled_request = brief(weeks=2, mode='ai', requestId=identifier())
+                    challenge_to_cancel = post('/api/courses', learner, cancelled_request)[-1]
+                    self.assertEqual(challenge_to_cancel['reason'], 'fresh_plan')
+                    rejected = post('/api/courses', learner, {
+                        **cancelled_request, 'researchDecision': {'choice': 'builtin', 'token': challenge_to_cancel['token']},
+                    })[-1]
+                    self.assertIn('Approve live research', rejected['error'])
+                    post(f"/api/courses/{cancelled_request['requestId']}/cancel-research", learner,
+                         {'token': challenge_to_cancel['token']})
+                    self.assertIsNone(server.store.get(learner, cancelled_request['requestId']))
                     self.assertEqual(len(model.calls), 2)
 
                     approval = f'/api/courses/{course_id}/approve'
@@ -970,7 +988,7 @@ class LearningPilotTests(unittest.TestCase):
 
     def test_ai_mode_requires_model_configuration(self):
         with self.assertRaisesRegex(ValueError, 'OPENAI_API_KEY'):
-            self.build(mode='ai')
+            self.agent.generate(brief(mode='ai'), identifier(), lambda _: None)
 
     def test_agent_requires_a_decision_before_openai_even_in_ai_mode(self):
         model = CurriculumFixture()
@@ -980,7 +998,18 @@ class LearningPilotTests(unittest.TestCase):
 
     def test_unknown_mode_is_rejected(self):
         with self.assertRaisesRegex(ValueError, 'Choose Library First or AI Research'):
-            self.build(mode='other')
+            self.agent.generate(brief(mode='other'), identifier(), lambda _: None)
+
+    def test_library_first_reports_drafting_failure(self):
+        class UnavailableDraft(CurriculumFixture):
+            def request(self, payload, timeout):
+                if 'tools' not in payload:
+                    raise ModelError('Drafting service is unavailable.')
+                return super().request(payload, timeout)
+
+        with self.assertRaisesRegex(ModelError, 'Drafting service is unavailable'):
+            LearningAgent(UnavailableDraft()).generate(brief(mode='demo', weeks=2), identifier(),
+                                                       lambda _: None, research_choice='live')
 
     def test_aws_demo_attaches_official_documentation_and_the_requested_exam_guide(self):
         course = self.build(skill='Amazon Web Services', goal='Prepare for AWS Cloud Practitioner')

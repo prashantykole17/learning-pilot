@@ -12,7 +12,7 @@ cd learning-pilot
 py -3 start_learning_pilot.py
 ```
 
-On macOS and Linux, use the same clone commands and run `python3 start_learning_pilot.py`. On Windows, `python start_learning_pilot.py` also works if `python` is on your PATH. The launcher creates `.venv` and installs the app and PDF dependencies. When prompted, enter your OpenAI API key for AI Research and AI Coach, or press Enter to use Library First with the built-in and approved curriculum. The prompt hides the key and keeps it in memory for that run. If `OPENAI_API_KEY` is already configured in the server environment or a local `.env` file, the launcher uses it automatically.
+On macOS and Linux, use the same clone commands and run `python3 start_learning_pilot.py`. On Windows, `python start_learning_pilot.py` also works if `python` is on your PATH. The launcher creates `.venv` and installs the app and PDF dependencies. When prompted, enter your OpenAI API key for AI Research and AI Coach, or press Enter to use existing courses and approved library plans. The prompt hides the key and keeps it in memory for that run. If `OPENAI_API_KEY` is already configured in the server environment or a local `.env` file, the launcher uses it automatically.
 
 Open the URL printed in the terminal, usually [http://127.0.0.1:4173/](http://127.0.0.1:4173/). Keep the terminal open while using the app and press **Ctrl+C** to stop it. Startup creates and initializes `runtime/learning-pilot.sqlite3` for profiles, plans, and the shared library, and `runtime/learning-pilot-workflow.sqlite3` for LangGraph checkpoints. Later starts reuse both files. Keep the same browser and local address to reopen the same workspace.
 
@@ -46,7 +46,7 @@ To remove an upload, open it from **Your materials**, select **Remove material**
 ## Demo the full loop
 
 1. In the course builder, select **Library First** and pick an example such as **AWS**, or enter your own skill and goal. Choose an experience level, duration, weekly time, and start date.
-2. Select **Generate study plan** and follow the **Activity** tab in **Agent observability**. The adjacent **Memory**, **MCP**, and **AI usage** tabs show details of the same request. With AI configured, a library miss offers **Approve live research**, **Use built-in plan**, or **Cancel**. OpenAI and MCP research start after you approve live research. Review the resulting draft and its sources, then select **Approve and share plan** to start studying and add the curriculum to the shared library. Each week starts with a lesson on Day 1, practice on Day 4, and an assessment by Day 7.
+2. Select **Generate study plan** and follow the **Activity** tab in **Agent observability**. The adjacent **Memory**, **MCP**, and **AI usage** tabs show details of the same request. With AI configured, a library miss offers **Approve live research** or **Cancel**. OpenAI and MCP research start after you approve live research. Review the resulting draft and its sources, then select **Approve and share plan** to start studying and add the curriculum to the shared library. Each week starts with a lesson on Day 1, practice on Day 4, and an assessment by Day 7.
 3. Take the first assessment. New courses have 5–10 questions per week and require at least 80% to complete the assessment. Choose incorrect answers for at least half the questions to demo a failed attempt.
 4. Select **Open this week’s review**. The agent schedules 15–45 minutes of review based on the concepts missed, plus time for a retake, in the assessment’s original week. The plan shows updated weekly and course totals. Mark the review complete and retake the assessment. A perfect first attempt can schedule a stretch exercise.
 5. Review the agent's grading and adaptation entries. Open **Resources** to jump to a day linked to a source, and **Progress** to see logged study time and assessment history.
@@ -55,7 +55,7 @@ Choose any duration from 1 to 16 weeks and any weekly time budget from 1 to 40 h
 
 Learning Pilot runs local safety checks before library search or live research. With an OpenAI key configured, it then sends the skill and goal to the free OpenAI moderation endpoint. **Agent observability → Moderation** shows the decision, its source, any flagged categories, and request latency. Both checks run before paid generation and public MCP research. If the configured moderation service fails, the request pauses. With AI disabled or no key, the app uses local rules and shows **Local check only**. The AI Coach screens typed input with the same checks and evaluates selected document passages and generated content locally.
 
-**Library First** is selected on first use. It checks the approved library before offering live research or using built-in content. A library match supplies lessons, resources, exercises, and quizzes. The agent creates a new schedule for the learner's dates, duration, and weekly hours, with fresh progress. Library hits require no API key and use no model tokens. Without an API key, a skill missing from the library uses the built-in curriculum or the general study template.
+**Library First** is selected on first use. It checks the approved library before offering live research. A library match supplies lessons, resources, exercises, and quizzes. The agent creates a new schedule for the learner's dates, duration, and weekly hours, with fresh progress. Library hits require no API key and use no generation tokens. Creating a course after a library miss requires an OpenAI API key and research approval.
 
 The approved library is a local vector store in the same SQLite file. It recognizes supported aliases such as Google Cloud and GKE for Kubernetes. With the optional local model, it also searches for similar meaning across skill names. It checks the requested platform, recognized topics, and explicit AWS certification goals before ranking by embedding similarity, word overlap, exact skill, and experience level. An AWS Cloud Practitioner request requires an approved plan for that exam. Approved plan embeddings are cached in SQLite the first time they are needed, including for plans approved before semantic search was added. The library is shared across browser workspaces on the same server. Approval shares curriculum content, which can contain details from the original goal. Progress and assessment attempts stay in each learner's workspace. Only drafts with an assigned public MCP source, including sources listed as extra reading, can be shared.
 
@@ -90,12 +90,11 @@ flowchart TD
     B -->|AI Research| D[Pause for research approval]
     C -->|Match| E[Reuse approved curriculum]
     C -->|Miss with AI configured| D
-    C -->|Miss without AI| F[Use built-in curriculum]
+    C -->|Miss without AI| F[Show AI Research setup]
     D -->|Approve research| G[Search public MCP sources]
-    D -->|Use built-in plan| F
+    D -->|Cancel| X[End request]
     G --> H[Draft lessons and quizzes]
     E --> I[Schedule and save]
-    F --> I
     H --> I
     I -->|Publicly grounded draft| J[Pause for draft review]
     J -->|Approve and share| K[Publish to approved library]

@@ -8,14 +8,14 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 
-from .agent import (add_review, add_stretch, assemble_course, event, locate_quiz, remember, require_active, score_answers,
-                    timestamp, unstarted_questions)
+from .agent import (ApprovedPlanUnavailable, add_review, add_stretch, assemble_course, event, locate_quiz, remember,
+                    require_active, score_answers, timestamp, unstarted_questions)
 from .assessment import passed_assessment
 from .coach import (ACTIONS, coach_passages, coach_payload, coach_response, estimate_material_course,
                     estimate_requests, material_batches, material_curriculum)
-from .curriculum import Brief, demo_curriculum, get_curated_sources, parse_date, supply_aws_documentation, valid_text
+from .curriculum import Brief, parse_date, supply_aws_documentation, valid_text
 from .library import reuse_curriculum
-from .model import ModelError, research_sources, write_curriculum
+from .model import research_sources, write_curriculum
 from .moderation import ModerationError, moderate_learning_request
 from .observability import McpTrace
 from .policy import POLICY_VERSION, validate_external_text, validate_learning_content, validate_learning_request
@@ -120,7 +120,7 @@ def prepare_course(state: WorkflowState, runtime: Runtime[WorkflowContext]):
     if mode == 'ai':
         report('Memory', 'Approved library lookup skipped', 'AI Research was selected to build a fresh course.',
                memory=('semantic', 'Skipped'))
-    route = 'research_prompt' if mode == 'ai' else 'lookup' if context.library is not None else 'builtin'
+    route = 'research_prompt' if mode == 'ai' else 'lookup'
     return {'mode': mode, 'brief': brief.as_json(), 'activity': activity, 'moderation': decision, 'route': route}
 
 
@@ -130,14 +130,14 @@ def lookup_course(state: WorkflowState, runtime: Runtime[WorkflowContext]):
     activity, report = reporter(state, context)
     report('Memory', 'Checking the approved plan library', f'Looking for a shared curriculum for {brief.skill}.',
            memory=('semantic', 'Read'))
-    approved = context.library.find_approved(brief)
+    approved = context.library.find_approved(brief) if context.library is not None else None
     if approved is not None:
         return {'approved': approved, 'activity': activity, 'route': 'reuse'}
     report('Memory', 'No approved plan found', 'The local library has no matching curriculum.',
            memory=('semantic', 'Miss'))
-    if context.agent.model is not None:
-        return {'activity': activity, 'route': 'research_prompt'}
-    return {'activity': activity, 'route': 'builtin'}
+    if context.agent.model is None:
+        raise ApprovedPlanUnavailable('No matching approved plan was found. Enable AI Research with an OpenAI API key to create a course.')
+    return {'activity': activity, 'route': 'research_prompt'}
 
 
 def prepare_research_prompt(state: WorkflowState, runtime: Runtime[WorkflowContext]):
@@ -151,28 +151,25 @@ def prepare_research_prompt(state: WorkflowState, runtime: Runtime[WorkflowConte
 
 def await_research_approval(state: WorkflowState, runtime: Runtime[WorkflowContext]):
     choice = interrupt(state['research_prompt'])
-    if choice not in ('live', 'builtin'):
-        raise ValueError('Choose live research or a built-in plan.')
+    if choice != 'live':
+        raise ValueError('Choose Approve live research to continue.')
     context = runtime.context
     brief = Brief.read(state['brief'])
     validate_learning_request(brief.skill, brief.goal)
     activity, report = reporter(state, context)
     report('Memory', 'Research decision restored', 'The workflow resumed the same request from its saved brief and approval step.',
            memory=('scratchpad', 'Resumed'))
-    if choice == 'live':
-        if state['mode'] == 'demo' and context.library is not None:
-            report('Memory', 'Rechecking the approved plan library', 'A matching plan may have been approved while this request was paused.',
-                   memory=('semantic', 'Read'))
-            approved = context.library.find_approved(brief)
-            if approved is not None:
-                return {'approved': approved, 'activity': activity, 'route': 'reuse'}
-        if context.agent.model is None:
-            raise ValueError('Configure OpenAI before approving live research.')
-        validate_external_text(brief.skill, brief.goal)
-        report('Approval', 'Live research approved', 'The learner approved OpenAI and public MCP research for this plan.')
-    else:
-        report('Approval', 'Built-in plan selected', 'The learner chose to use the local curriculum.')
-    return {'activity': activity, 'route': 'research' if choice == 'live' else 'builtin'}
+    if state['mode'] == 'demo' and context.library is not None:
+        report('Memory', 'Rechecking the approved plan library', 'A matching plan may have been approved while this request was paused.',
+               memory=('semantic', 'Read'))
+        approved = context.library.find_approved(brief)
+        if approved is not None:
+            return {'approved': approved, 'activity': activity, 'route': 'reuse'}
+    if context.agent.model is None:
+        raise ValueError('Configure OpenAI before approving live research.')
+    validate_external_text(brief.skill, brief.goal)
+    report('Approval', 'Live research approved', 'The learner approved OpenAI and public MCP research for this plan.')
+    return {'activity': activity, 'route': 'research'}
 
 
 def research_public_sources(state: WorkflowState, runtime: Runtime[WorkflowContext]):
@@ -203,17 +200,11 @@ def draft_public_course(state: WorkflowState, runtime: Runtime[WorkflowContext])
            f"The workflow passed {len(state['sources'])} source candidates into the course draft.",
            memory=('scratchpad', 'Read'))
     report('Planning', 'Drafting the course with the model', f'Building {brief.weeks} weeks with a {brief.hours}-hour weekly study budget.')
-    try:
-        modules, research = write_curriculum(meter, brief, state['sources'], on_batch=lambda first, last: report(
-            'Planning', f'Weeks {first}–{last} drafted' if first != last else f'Week {first} drafted',
-            f'{last} of {brief.weeks} weeks ready.'))
-        result = {'modules': modules, 'research': research, 'source': 'model', 'route': 'schedule'}
-    except ModelError:
-        if state['mode'] == 'ai':
-            raise
-        report('Research', 'Live drafting unavailable', 'Using the built-in curriculum for this request.')
-        result = {'route': 'builtin'}
-    return {**result, 'activity': activity, 'usage': combine_usage(state['usage'], meter.snapshot())}
+    modules, research = write_curriculum(meter, brief, state['sources'], on_batch=lambda first, last: report(
+        'Planning', f'Weeks {first}–{last} drafted' if first != last else f'Week {first} drafted',
+        f'{last} of {brief.weeks} weeks ready.'))
+    return {'modules': modules, 'research': research, 'source': 'model', 'activity': activity,
+            'usage': combine_usage(state['usage'], meter.snapshot())}
 
 
 def use_approved_plan(state: WorkflowState, runtime: Runtime[WorkflowContext]):
@@ -228,16 +219,6 @@ def use_approved_plan(state: WorkflowState, runtime: Runtime[WorkflowContext]):
            f"{search} matched a {approved['weeks']}-week {approved['level'].lower()} curriculum for {brief.skill}. The agent schedules it for this learner with fresh progress.",
            memory=('semantic', 'Hit'))
     return {'modules': modules, 'research': research, 'source': 'library', 'activity': activity}
-
-
-def use_builtin_plan(state: WorkflowState, runtime: Runtime[WorkflowContext]):
-    brief = Brief.read(state['brief'])
-    activity, report = reporter(state, runtime.context)
-    count = len(get_curated_sources(brief))
-    report('Research', 'Checking the sample resource library',
-           f'Found {count} curated sources for this skill.' if count else 'This skill uses the general study template.')
-    report('Planning', 'Building the course from the built-in curriculum', f'Building {brief.weeks} weeks with a {brief.hours}-hour weekly study budget.')
-    return {'modules': demo_curriculum(brief), 'research': None, 'source': 'demo', 'activity': activity}
 
 
 def schedule_course(state: WorkflowState, runtime: Runtime[WorkflowContext]):
@@ -296,7 +277,6 @@ def course_workflow(checkpointer):
     graph.add_node('research_public_sources', research_public_sources)
     graph.add_node('draft_course', draft_public_course)
     graph.add_node('reuse_approved_curriculum', use_approved_plan)
-    graph.add_node('use_builtin_curriculum', use_builtin_plan)
     graph.add_node('schedule_course', schedule_course)
     graph.add_node('save_course', save_course)
     graph.add_node('await_draft_review', review_draft)
@@ -304,20 +284,17 @@ def course_workflow(checkpointer):
     graph.add_conditional_edges(START, lambda state: state.get('operation', 'generate'),
                                 {'generate': 'prepare_course', 'review': 'await_draft_review'})
     graph.add_conditional_edges('prepare_course', lambda state: state['route'], {
-        'lookup': 'lookup_approved_curriculum', 'research_prompt': 'prepare_research_prompt', 'builtin': 'use_builtin_curriculum',
+        'lookup': 'lookup_approved_curriculum', 'research_prompt': 'prepare_research_prompt',
     })
     graph.add_conditional_edges('lookup_approved_curriculum', lambda state: state['route'], {
-        'reuse': 'reuse_approved_curriculum', 'research_prompt': 'prepare_research_prompt', 'builtin': 'use_builtin_curriculum',
+        'reuse': 'reuse_approved_curriculum', 'research_prompt': 'prepare_research_prompt',
     })
     graph.add_edge('prepare_research_prompt', 'await_research_approval')
     graph.add_conditional_edges('await_research_approval', lambda state: state['route'],
-                                {'research': 'research_public_sources', 'builtin': 'use_builtin_curriculum',
-                                 'reuse': 'reuse_approved_curriculum'})
+                                {'research': 'research_public_sources', 'reuse': 'reuse_approved_curriculum'})
     graph.add_edge('research_public_sources', 'draft_course')
-    graph.add_conditional_edges('draft_course', lambda state: state['route'],
-                                {'schedule': 'schedule_course', 'builtin': 'use_builtin_curriculum'})
-    for node in ('reuse_approved_curriculum', 'use_builtin_curriculum'):
-        graph.add_edge(node, 'schedule_course')
+    graph.add_edge('draft_course', 'schedule_course')
+    graph.add_edge('reuse_approved_curriculum', 'schedule_course')
     graph.add_edge('schedule_course', 'save_course')
     graph.add_conditional_edges('save_course', lambda state: state['course'].get('approval', {}).get('status'),
                                 {'pending': 'await_draft_review', None: END, 'approved': END})

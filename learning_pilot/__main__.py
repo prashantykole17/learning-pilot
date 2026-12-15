@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
-from .agent import LearningAgent, event, present_course
+from .agent import ApprovedPlanUnavailable, LearningAgent, event, present_course
 from .coach import present_turn
 from .curriculum import CATALOG, DURATIONS, LEVELS, WEEKLY_HOURS
 from .embeddings import load_local_encoder
@@ -388,8 +388,8 @@ class Handler(BaseHTTPRequestHandler):
                 snapshot = graph.get_state(config)
                 pending = None
             if decision is not None:
-                if not isinstance(decision, dict) or decision.get('choice') not in ('live', 'builtin'):
-                    raise ValueError('Choose whether to approve live research or use the built-in plan.')
+                if not isinstance(decision, dict) or decision.get('choice') != 'live':
+                    raise ValueError('Choose Approve live research to continue.')
                 if pending is None or snapshot.values.get('fingerprint') != fingerprint or pending['token'] != decision.get('token'):
                     raise ValueError('Research approval is missing or for a different request. Generate the plan again.')
                 graph_input = Command(resume=decision['choice'])
@@ -424,7 +424,7 @@ class Handler(BaseHTTPRequestHandler):
                                       record_usage=record_usage)
             try:
                 result = graph.invoke(graph_input, config, context=context, durability='sync')
-            except LearningSafetyError:
+            except (LearningSafetyError, ApprovedPlanUnavailable):
                 graph.checkpointer.delete_thread(config['configurable']['thread_id'])
                 raise
             course = result.get('course')
@@ -523,7 +523,7 @@ def main():
             raise
         parser.exit(1, f'Port {args.port} is already in use. Stop the other server or run again with --port 0.\n')
     with server:
-        mode = 'AI + public MCP research' if agent.model else 'demo curriculum'
+        mode = 'AI + public MCP research' if agent.model else 'approved library only'
         search = 'local semantic search' if store.encoder else 'skill and keyword search'
         print(f'Learning Pilot | LangGraph agent | {mode} | {search}', flush=True)
         print(f'Open Learning Pilot at http://127.0.0.1:{server.server_port}/', flush=True)

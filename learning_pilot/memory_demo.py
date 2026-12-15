@@ -47,7 +47,17 @@ def run_memory_demo(encoder=None):
         with closing(connect(path, check_same_thread=False)) as conn:
             graph = course_workflow(SqliteSaver(conn))
             restored = graph.get_state(config)
-            resumed = graph.invoke(Command(resume='builtin'), config, context=context)['course']
+            # Publish a sample while the request is paused to demonstrate the library recheck on resume.
+            brief = Brief.read(request)
+            modules = demo_curriculum(brief)
+            draft = assemble_course(brief, modules, 'model', {'status': 'mcp', 'additionalResources': []}, str(uuid4()))
+            draft.update(approval={'status': 'pending'}, draftModules=modules, generationMode='ai')
+            store.insert(avery, [draft])
+            review = thread_config(avery, draft['id'])
+            graph.invoke({'operation': 'review', 'course_id': draft['id']}, review, context=context)
+            approved = graph.invoke(Command(resume=True), review, context=context)['course']
+
+            resumed = graph.invoke(Command(resume='live'), config, context=context)['course']
             scratchpad = {'storedGoal': restored.values['brief']['goal'], 'mode': restored.values['mode'],
                           'pendingNode': restored.next[0], 'reason': pending['reason'],
                           'sameRequest': resumed['id'] == course_id,
@@ -68,16 +78,6 @@ def run_memory_demo(encoder=None):
             episode = {'assessment': first['title'], 'score': recalled['latestCourseScore'],
                        'missedConcepts': recalled['missedConcepts'], 'scheduledSession': followup['title'],
                        'studyDay': followup['dueDay']}
-
-            # Use a sample draft with simulated public-source provenance to exercise the real publication path.
-            brief = Brief.read(request)
-            modules = demo_curriculum(brief)
-            draft = assemble_course(brief, modules, 'model', {'status': 'mcp', 'additionalResources': []}, str(uuid4()))
-            draft.update(approval={'status': 'pending'}, draftModules=modules, generationMode='ai')
-            store.insert(avery, [draft])
-            review = thread_config(avery, draft['id'])
-            graph.invoke({'operation': 'review', 'course_id': draft['id']}, review, context=context)
-            approved = graph.invoke(Command(resume=True), review, context=context)['course']
 
             saved = {'learner': 'Avery', 'completedSessions': progress(graded)['done'],
                      'savedAssessments': len(graded['attempts']), 'robinCoursesBeforeReuse': len(reopened.list_courses(robin))}

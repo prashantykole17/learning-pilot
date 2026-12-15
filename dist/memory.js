@@ -7,10 +7,10 @@ const steps = [
   },
   {
     key: 'scratchpad', title: 'External scratchpad',
-    description: 'LangGraph pauses for research approval. A new graph instance opens the SQLite checkpoint and resumes the same request using the built-in plan.',
+    description: 'LangGraph pauses for research approval. A new graph instance restores the SQLite checkpoint and finds a matching plan approved while the request was paused.',
     fields: checkpoint => [['Paused at', 'Research approval'], ['Stored goal', checkpoint.storedGoal],
       ['Checkpoint after reopening', checkpoint.sameCheckpoint ? 'Same checkpoint recovered' : 'Checkpoint changed'],
-      ['Result', checkpoint.sameRequest && checkpoint.resumedAs === 'demo' ? 'Same request completed with the built-in plan' : 'Request did not resume as expected']],
+      ['Result', checkpoint.sameRequest && checkpoint.resumedAs === 'library' ? 'Same request completed using the approved library' : 'Request did not resume as expected']],
   },
   {
     key: 'episodic', title: 'Episodic memory',

@@ -265,6 +265,10 @@ class ResearchApprovalRequired(Exception):
         self.reason = reason
 
 
+class ApprovedPlanUnavailable(ValueError):
+    pass
+
+
 class LearningAgent:
     """One learner-facing agent with LangGraph course and study workflows."""
 
