@@ -439,9 +439,11 @@ function traceContent(trace, live = false) {
   return `${traceRoute(trace?.route)}${content}${skipped}${trace?.registryVersion ? `<p class="trace-meta trace-note">Tool registry ${escape(trace.registryVersion)}</p>` : ''}`;
 }
 
+const usageStages = { intent: 'Intent validation', research: 'Research', drafting: 'Drafting' };
+
 function modelTraceList(calls, ordered = false) {
   return `<ol class="trace-calls">${calls.map((call, index) => `<li class="trace-call">
-      <div class="trace-row"><strong>${ordered ? `${index + 1}. ` : ''}${escape(costFeatures[call.feature] ?? (call.stage === 'research' ? 'Research' : 'Drafting'))}</strong><span>${latencyLabel(call.latencyMs)}</span></div>
+      <div class="trace-row"><strong>${ordered ? `${index + 1}. ` : ''}${escape(call.stage === 'intent' ? usageStages.intent : costFeatures[call.feature] ?? usageStages[call.stage])}</strong><span>${latencyLabel(call.latencyMs)}</span></div>
       <p class="trace-meta">${call.profileName ? `${escape(call.profileName)} · ` : ''}${escape(call.model ?? 'Unknown model')} · ${escape(call.status)} · ${escape(call.policyVersion)}${call.promptVersion ? ` · ${escape(call.promptVersion)}` : ''}</p>
       <p class="trace-meta">${call.totalTokens == null ? 'Usage unavailable' : `${tokenFormat.format(call.totalTokens)} tokens`} · up to ${tokenFormat.format(call.outputTokenLimit)} output tokens</p>
       ${call.runId ? `<p class="trace-meta trace-response">Run <code>${escape(call.runId)}</code></p>` : ''}
@@ -456,7 +458,7 @@ function usageContent(usage, empty) {
   const model = (usage.models ?? []).join(', ');
   const stageEntries = Object.entries(usage.stages ?? {});
   const stages = stageEntries.map(([name, stage]) => {
-    const label = name === 'research' ? 'Research' : 'Drafting';
+    const label = usageStages[name] ?? 'Other';
     return `<tr><th scope="row">${label}</th><td>${displayTokens(stage, 'inputTokens')}</td><td>${displayTokens(stage, 'outputTokens')}</td></tr>`;
   }).join('');
   const totals = stageEntries.length > 1 ? `<tfoot><tr><th scope="row">Total</th><td>${displayTokens(usage, 'inputTokens')}</td><td>${displayTokens(usage, 'outputTokens')}</td></tr></tfoot>` : '';
@@ -1016,7 +1018,7 @@ async function generationFromStream(response) {
       buffer = done ? '' : rows.pop();
       for (const row of rows.filter(line => line.trim())) {
         const item = JSON.parse(row);
-        if (item.type === 'error') throw new Error(item.error);
+        if (item.type === 'error') throw Object.assign(new Error(item.error), { intentStopped: item.intentStopped });
         if (item.type === 'activity') {
           pendingActivity.push(item.activity);
           showLiveActivity();
@@ -1102,7 +1104,7 @@ async function generate(event) {
         return;
       }
       if (!form.isConnected) return;
-      status.textContent = 'Researching and drafting your course…';
+      status.textContent = 'Checking your goal and preparing your course…';
       pendingActivity = [];
       showLiveActivity();
       result = await generationFromStream(await api('/api/courses', { ...request, researchDecision: { token: result.token, choice: 'live' } }));
@@ -1115,6 +1117,10 @@ async function generate(event) {
     announce(course.approval?.status === 'pending' ? 'Your draft is ready for review.' : 'Your course is ready.');
     navigate('plan');
   } catch (error) {
+    if (error.intentStopped) {
+      forgetResearchRequest(form.dataset.requestId);
+      main.querySelector('.pending-research')?.remove();
+    }
     status.textContent = error.message || 'Course generation failed. Please try again.';
     status.classList.add('error');
   } finally {

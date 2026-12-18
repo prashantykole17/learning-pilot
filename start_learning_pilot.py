@@ -60,6 +60,8 @@ def main():
         return 130
 
     command = [str(python), '-m', 'learning_pilot', '--port', str(args.port)]
+    if args.with_semantic:
+        command.append('--semantic-library')
     if args.database is not None:
         command.extend(('--database', str(args.database.expanduser().resolve())))
     environment = os.environ.copy()

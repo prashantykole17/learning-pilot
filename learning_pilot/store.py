@@ -14,9 +14,10 @@ from .usage import total_usage
 
 
 class CourseStore:
-    def __init__(self, path, encoder=None):
+    def __init__(self, path, encoder=None, *, coach_encoder=None):
         self.path = path
         self.encoder = encoder
+        self.coach_encoder = coach_encoder if coach_encoder is not None else encoder
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self.connect()) as conn, conn:
             conn.execute('''CREATE TABLE IF NOT EXISTS courses (
@@ -183,7 +184,7 @@ class CourseStore:
 
     def material_similarity(self, workspace, material, query):
         passages = material['passages']
-        encoder = self.encoder
+        encoder = self.coach_encoder
         if encoder is None or not query.strip() or len(passages) > 512:
             return None
         version = encoder.version

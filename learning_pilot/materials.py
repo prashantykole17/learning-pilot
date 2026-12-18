@@ -206,15 +206,60 @@ def spread(passages, limit):
     return [passages[round(index * (len(passages) - 1) / (limit - 1))] for index in range(limit)]
 
 
-def select_passages(passages, query, limit=10, semantic=None):
-    query_terms = set(words(query)) - STOP_WORDS
+def passage_scores(passages, query_terms):
     frequencies = [Counter(words(item['text'])) for item in passages]
     weights = {term: log(1 + len(passages) / (1 + sum(term in row for row in frequencies))) for term in query_terms}
     scores = [sum(weight * min(row[term], 4) for term, weight in weights.items()) for row in frequencies]
+    return frequencies, scores
+
+
+def rank_passages(scores, semantic, eligible):
     if semantic is not None:
-        scale = max(scores, default=0) or 1
+        scale = max((scores[i] for i in eligible), default=0) or 1
         scores = [.55 * (score / scale) + .45 * max(0, cosine) for score, cosine in zip(scores, semantic, strict=True)]
-    ranked = sorted((i for i, score in enumerate(scores) if score > 0), key=lambda i: -scores[i])[:limit]
+    return sorted(eligible, key=lambda i: -scores[i])
+
+
+def select_passages(passages, query, limit=10, semantic=None):
+    _, scores = passage_scores(passages, set(words(query)) - STOP_WORDS)
+    eligible = [i for i, score in enumerate(scores) if score > 0 or (semantic is not None and semantic[i] > 0)]
+    ranked = rank_passages(scores, semantic, eligible)[:limit]
     if not ranked:
         return spread(passages, limit)
     return [passages[i] for i in sorted(ranked)]
+
+
+# Coach-only lexical evidence. Keep the original prompt intact for MiniLM and generation.
+COACH_STOP_WORDS = STOP_WORDS | set(
+    'i my me do does did not any all have has had already please you your they their we our should could '
+    'would will are must about why if after before tell explain describe give show help understand were '
+    'been being using happen happens'.split())
+# MiniLM calibration on golden passages: strong paraphrases ~.40+, incidental matches up to .29.
+MIN_COACH_COSINE = .38
+
+
+def ranked_coach_passages(passages, query, semantic=None):
+    terms = set(words(query)) - COACH_STOP_WORDS
+    terms = {t for t in terms if not t.isdecimal() or len(t) >= 3 or terms & {'python', 'oauth', 'iso', 'http'}}
+    rows, scores = passage_scores(passages, terms)
+    matches = [len(terms.intersection(row)) for row in rows]
+    coverage = [n / max(1, len(terms)) for n in matches]
+    # Permit an exact short technical term (including C++ and C#) or a distinctive single word.
+    term = next(iter(terms)) if len(terms) == 1 else ''
+    short = (len(term) >= 3 or '#' in term) and sum(matches) <= max(1, len(rows) // 2)
+    identifiers = set()
+    if len(terms) <= 4:
+        identifiers = {t.casefold() for t in re.findall(r'\b[A-Z]{2,}\b', query)} & terms
+        identifiers.update(t for t in terms if '#' in t or '+' in t or (not t.isdecimal() and any(c.isdigit() for c in t)))
+    eligible = [i for i, n in enumerate(matches)
+                if (n >= 2 and coverage[i] >= 1 / 3)
+                or (short and n == 1)
+                or identifiers.intersection(rows[i])
+                or (semantic is not None and semantic[i] >= MIN_COACH_COSINE)]
+    ranked = rank_passages(scores, semantic, eligible)[:10]
+    info = {'method': 'hybrid' if semantic is not None else 'keywords',
+            'candidates': len(passages), 'eligible': len(eligible), 'selected': len(ranked),
+            'maxLexicalCoverage': max(coverage, default=0),
+            'maxCosine': max(semantic, default=None) if semantic is not None else None,
+            'fallback': 'semantic_unavailable' if semantic is None else None}
+    return ranked, info

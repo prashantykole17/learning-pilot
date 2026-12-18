@@ -41,9 +41,9 @@ function coachTurn(turn, escape, usagePanel) {
     ${turn.question ? `<p class="coach-prompt">${escape(turn.question)}</p>` : ''}
     <p class="coach-answer">${escape(turn.answer)}</p>
     ${turn.concepts.length ? `<ul class="coach-concepts">${turn.concepts.map(concept => `<li>${escape(concept)}</li>`).join('')}</ul>` : ''}
-    ${turn.coverage.used < turn.coverage.total ? `<p class="subtext">Used ${turn.coverage.used} of ${turn.coverage.total} passages.</p>` : ''}
+    ${turn.references?.length ? `<p class="subtext">Retrieved ${turn.coverage.used} of ${turn.coverage.total} passages.</p>
     ${turn.retrieval ? `<p class="trace-meta">Retrieval ${escape(turn.retrieval.method)} · ${escape(turn.retrieval.version)}</p>` : ''}
-    ${coachCitations(turn.references, escape)}
+    ${coachCitations(turn.references, escape)}` : ''}
     ${coachQuiz(turn, escape)}
     ${turn.usage ? `<details class="coach-usage"><summary>Token usage and cost</summary>${usagePanel(turn.usage)}</details>` : ''}
   </article>`;

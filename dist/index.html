@@ -37,12 +37,12 @@
   </div>
   <dialog class="research-dialog" id="research-dialog" aria-labelledby="research-title" aria-describedby="research-reason research-details">
     <form method="dialog">
-      <h2 id="research-title">Approve live research?</h2>
+      <h2 id="research-title">Approve goal validation and live research?</h2>
       <p id="research-reason"></p>
-      <p id="research-details">Live research sends your learning brief to OpenAI and searches public sources through MCP. It uses API tokens and may incur a charge.</p>
+      <p id="research-details">OpenAI will first check whether your skill and goal express a learning objective. This check uses API tokens and may incur a charge even if research stops here. If the goal is valid, Learning Pilot will send your learning brief to OpenAI, search public sources through MCP and draft your course. These steps may incur additional charges.</p>
       <div class="research-actions">
         <button class="button secondary" type="submit" value="cancel" autofocus>Cancel</button>
-        <button class="button primary" type="submit" value="live">Approve live research</button>
+        <button class="button primary" type="submit" value="live">Approve goal check and research</button>
       </div>
       <details id="research-memory" class="memory-record"><summary>Memory activity for this request</summary><div></div></details>
     </form>
