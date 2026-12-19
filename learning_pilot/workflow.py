@@ -15,7 +15,7 @@ from .coach import (ACTIONS, coach_passages, coach_payload, coach_response, esti
                     estimate_requests, material_batches, material_curriculum)
 from .curriculum import Brief, parse_date, supply_aws_documentation, valid_text
 from .library import reuse_curriculum
-from .model import research_sources, write_curriculum
+from .model import LearningIntentError, classify_learning_intent, research_sources, write_curriculum
 from .moderation import ModerationError, moderate_learning_request
 from .observability import McpTrace
 from .policy import POLICY_VERSION, validate_external_text, validate_learning_content, validate_learning_request
@@ -44,7 +44,7 @@ class WorkflowState(TypedDict, total=False):
     history: list
     evidence: dict
     passages: list
-    retrieval: str
+    retrieval: dict
     question: str
     turn: dict
     coach_payload: dict
@@ -98,7 +98,7 @@ def meter_for(state, context, stage):
         if context.emit_usage:
             context.emit_usage(combine_usage(state.get('usage'), usage))
 
-    return UsageMeter(context.agent.model, update, max_requests=2 if stage == 'research' else 4)
+    return UsageMeter(context.agent.model, update, max_requests={'intent': 1, 'research': 2, 'drafting': 4}[stage])
 
 
 def prepare_course(state: WorkflowState, runtime: Runtime[WorkflowContext]):
@@ -176,7 +176,19 @@ def research_public_sources(state: WorkflowState, runtime: Runtime[WorkflowConte
     context = runtime.context
     brief = Brief.read(state['brief'])
     activity, report = reporter(state, context)
-    meter = meter_for(state, context, 'research')
+    intent_meter = meter_for(state, context, 'intent')
+    try:
+        decision = classify_learning_intent(intent_meter, brief)
+    except LearningIntentError as error:
+        report('Goal', 'Learning intent validation unavailable', str(error))
+        raise
+    classification = decision['classification']
+    report('Goal', f'Learning intent: {classification}', decision['reason'])
+    if classification != 'VALID':
+        raise LearningIntentError(decision['message'])
+
+    intent_usage = intent_meter.snapshot()
+    meter = meter_for({**state, 'usage': intent_usage}, context, 'research')
     trace = McpTrace(context.emit_trace)
     report('Research', 'Selecting a search provider', 'The agent matches the skill to the MCP tools that cover it.')
     sources = research_sources(meter, brief, trace, context.agent.mcp_gate)
@@ -188,7 +200,8 @@ def research_public_sources(state: WorkflowState, runtime: Runtime[WorkflowConte
         report('Research', 'Curated sources loaded', f'Public search returned no usable links. Loaded {len(sources)} curated sources.')
     else:
         report('Research', 'Search finished', 'No usable public links were found for this brief.')
-    return {'sources': sources, 'usage': meter.snapshot(), 'trace': trace.snapshot(), 'activity': activity}
+    return {'sources': sources, 'usage': combine_usage(intent_usage, meter.snapshot()),
+            'trace': trace.snapshot(), 'activity': activity}
 
 
 def draft_public_course(state: WorkflowState, runtime: Runtime[WorkflowContext]):
@@ -360,7 +373,7 @@ def answer_from_material(state: WorkflowState, runtime: Runtime[WorkflowContext]
     context = runtime.context
     turn = coach_response(context.agent.model, state['material'], state['data']['action'],
                           state['question'], state['passages'], state['coach_payload'], state['retrieval'],
-                          context.emit_usage)
+                          state['evidence'], context.emit_usage)
     return {'turn': {**turn, 'moderation': state['moderation']}}
 
 

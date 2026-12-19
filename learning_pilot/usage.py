@@ -111,7 +111,7 @@ def total_usage(snapshots):
 def combine_usage(*snapshots):
     snapshots = tuple(summary for summary in snapshots if summary)
     stages = {}
-    for stage in ('research', 'drafting'):
+    for stage in ('intent', 'research', 'drafting'):
         breakdown = [summary['stages'][stage] for summary in snapshots if stage in summary['stages']]
         if breakdown:
             stages[stage] = total_usage(breakdown)
@@ -150,8 +150,8 @@ class UsageMeter:
             model = model if isinstance(model, str) else None
             tokens = Tokens.read(response.get('usage'))
             cost = estimate_cost(model, response.get('service_tier'), tokens)
-            stage = 'research' if 'tools' in payload else 'drafting'
-            prompt = 'research' if stage == 'research' else payload.get('text', {}).get('format', {}).get('name')
+            prompt = 'research' if 'tools' in payload else payload.get('text', {}).get('format', {}).get('name')
+            stage = {'learning_intent': 'intent', 'research': 'research'}.get(prompt, 'drafting')
             trace = {'stage': stage, 'model': model, 'status': response.get('status') or ('received' if reply else 'failed'),
                      'startedAt': at, 'latencyMs': round((perf_counter() - started) * 1000, 1), 'responseId': response.get('id'),
                      'policyVersion': POLICY_VERSION, 'promptVersion': PROMPT_VERSIONS.get(prompt),
@@ -162,7 +162,7 @@ class UsageMeter:
 
     def snapshot(self):
         stages = {}
-        for stage in ('research', 'drafting'):
+        for stage in ('intent', 'research', 'drafting'):
             calls = [call for call in self.calls if call.stage == stage]
             if calls:
                 stages[stage] = summarize(calls)

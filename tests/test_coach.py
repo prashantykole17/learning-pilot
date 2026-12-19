@@ -44,7 +44,7 @@ class CoachFixture:
         context = json.loads(payload['input'])
         mode = payload['text']['format']['name']
         self.calls.append((mode, context))
-        passage = context['passages'][0]['id']
+        passage = context['passages'][0]['id'] if context['passages'] else None
         question = {'prompt': 'What process changes liquid water into a gas?',
                     'options': ['Condensation', 'Evaporation', 'Freezing', 'Melting'], 'correct': 1,
                     'concept': 'Evaporation', 'explanation': 'Evaporation changes liquid water into vapor.'}
@@ -65,8 +65,11 @@ class CoachFixture:
                 practice = {**reading, 'use': 'Use the process in your water-cycle sketch.'}
                 modules.append({**module, 'learnResources': [reading], 'practiceResources': [practice]})
             result = {'modules': modules}
+        elif not passage:
+            result = {'scope': 'educational', 'support': 'insufficient', 'answer': 'No source.',
+                      'concepts': [], 'evidence': [], 'questions': []}
         else:
-            result = {'answer': 'Evaporation turns liquid water into vapor.', 'concepts': ['Evaporation', 'Condensation'],
+            result = {'scope': 'educational', 'support': 'full', 'answer': 'Evaporation turns liquid water into vapor.', 'concepts': ['Evaporation', 'Condensation'],
                       'evidence': [{'sourceId': 'unknown-passage' if context['request'] == 'Unknown source' else passage,
                                     'quote': context['passages'][0]['text'][:340]}],
                       'questions': [question] * 5}

@@ -29,7 +29,7 @@ from .embeddings import load_local_encoder
 from .materials import MAX_UPLOAD_JSON, read_material
 from .memory_demo import run_memory_demo
 from .migration import import_legacy, uuid_string
-from .model import ModelError, ResponsesClient
+from .model import LearningIntentError, ModelError, ResponsesClient
 from .moderation import ModerationError
 from .policy import LearningSafetyError, POLICY_VERSION
 from .store import CourseStore
@@ -345,6 +345,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with self.server.course_request(workspace, course_id):
                 self.generate_course(workspace, course_id, data, emit)
+        except LearningIntentError as error:
+            emit({'type': 'error', 'error': str(error), 'intentStopped': True})
         except (ApiError, ValueError, ModelError) as error:
             emit({'type': 'error', 'error': str(error)})
         except Exception:
@@ -424,7 +426,7 @@ class Handler(BaseHTTPRequestHandler):
                                       record_usage=record_usage)
             try:
                 result = graph.invoke(graph_input, config, context=context, durability='sync')
-            except (LearningSafetyError, ApprovedPlanUnavailable):
+            except (LearningSafetyError, ApprovedPlanUnavailable, LearningIntentError):
                 graph.checkpointer.delete_thread(config['configurable']['thread_id'])
                 raise
             course = result.get('course')
@@ -494,6 +496,7 @@ def model_config(prompt=False):
 def main():
     parser = argparse.ArgumentParser(description='Run the Learning Pilot Python agent and demo UI.')
     parser.add_argument('--port', type=int, default=4173)
+    parser.add_argument('--semantic-library', action='store_true', help='Also enable semantic approved-library search.')
     parser.add_argument('--database', type=Path, default=ROOT / 'runtime' / 'learning-pilot.sqlite3')
     parser.add_argument('--coach-cost-limit-usd', help='Optional maximum estimated USD for a single Coach action.')
     parser.add_argument('--prompt-key', action='store_true', help='Prompt for an OpenAI key if one is not configured.')
@@ -515,7 +518,8 @@ def main():
         return
     agent = LearningAgent(model, disabled_mcp=(label.strip() for label in disabled_mcp.split(',') if label.strip()),
                           coach_cost_limit=coach_limit)
-    store = CourseStore(args.database, encoder=load_local_encoder())
+    encoder = load_local_encoder()
+    store = CourseStore(args.database, encoder=encoder if args.semantic_library else None, coach_encoder=encoder)
     try:
         server = LearningServer(('127.0.0.1', args.port), store, agent)
     except OSError as error:
@@ -525,7 +529,8 @@ def main():
     with server:
         mode = 'AI + public MCP research' if agent.model else 'approved library only'
         search = 'local semantic search' if store.encoder else 'skill and keyword search'
-        print(f'Learning Pilot | LangGraph agent | {mode} | {search}', flush=True)
+        coach_search = 'hybrid' if store.coach_encoder else 'keywords'
+        print(f'Learning Pilot | LangGraph agent | {mode} | Library: {search} | Coach: {coach_search}', flush=True)
         print(f'Open Learning Pilot at http://127.0.0.1:{server.server_port}/', flush=True)
         try:
             server.serve_forever()
