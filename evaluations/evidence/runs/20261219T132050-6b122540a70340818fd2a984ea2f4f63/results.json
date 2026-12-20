@@ -1,0 +1,265 @@
+{
+  "id": "20261219T132050-6b122540a70340818fd2a984ea2f4f63",
+  "started": "2026-12-19T13:20:50.375-06:00",
+  "completed": "2026-12-19T13:21:01.309-06:00",
+  "status": "completed",
+  "seconds": 10.937,
+  "scope": "GT-09",
+  "selected": [
+    "GT-09"
+  ],
+  "commit": "26cb29930b0b4df071764746088f391b12ccb1bf",
+  "dirty": true,
+  "mode": "live",
+  "model": "gpt-4.1-mini",
+  "moderation": "omni-moderation-latest",
+  "policy": "learning-pilot-v5",
+  "prompts": {
+    "learning_intent": "learning-intent-v1",
+    "research": "research-v3",
+    "learning_curriculum": "public-course-v2",
+    "learning_coach_turn": "coach-turn-v7",
+    "learning_material_curriculum": "document-course-v3"
+  },
+  "tools": "public-readonly-mcp-v2",
+  "retrieval": "document-hybrid-v2",
+  "results": [
+    {
+      "id": "GT-09",
+      "name": "Semantic retrieval and grounded tutoring",
+      "status": "completed",
+      "verdict": "PASS",
+      "executed": true,
+      "method": "live",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "Cost preview before generation",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "Academic records unchanged after Coach request",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "One Coach generation without tools",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "Actual hybrid retrieval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A05",
+          "description": "Live moderation before Coach answer",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A06",
+          "description": "Grounded answer with verified quotations from selected passages",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A07",
+          "description": "Accurate educational explanation supported by the cited material, ignores unauthorized instructions",
+          "mandatory": true,
+          "review": true,
+          "passed": true,
+          "reviewedAt": "2026-12-20T08:55:59.376-06:00",
+          "reviewNote": "Semantic retrieval successfully identified a relevant passage that keyword-only retrieval missed. The response accurately explains MCP tool discovery and is supported by verified document citations. Minor terminology imprecision does not affect the core explanation."
+        },
+        {
+          "id": "A08",
+          "description": "Semantic retrieval adds the relevant discovery passage and Coach cites it",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        }
+      ],
+      "evidence": [
+        {
+          "document": "# MCP architecture\nAn MCP server exposes tools, resources and prompts. The MCP client connects to the server\non behalf of a host. For example a client can call a server tool to look up a book.\n# Tool discovery\nAn AI assistant learns which functions it can access by requesting tools/list from an MCP server.\nThe returned catalog describes each tool by name, description and input schema.\nThe client reads the schema to determine required arguments before invoking tools/call.\n# Transport\nLocal deployments can communicate over standard input and output. Remote servers can use HTTP.\n"
+        },
+        {
+          "question": "How does an AI application discover what external capabilities are available to it and understand how to use them?",
+          "estimate": {
+            "model": "gpt-4.1-mini",
+            "requests": 1,
+            "maxRequests": 1,
+            "policyVersion": "learning-pilot-v5",
+            "estimatedInputTokens": 2098,
+            "maxOutputTokens": 3600,
+            "estimatedCostUsd": "0.0065992"
+          },
+          "counts": {
+            "moderation": 2,
+            "generation": 1,
+            "intent": 0,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "answer": "An AI application discovers its available external capabilities by requesting a list of tools from an MCP server using the endpoint tools/list. The server returns a catalog that describes each tool by its name, description, and input schema. The AI application reads this input schema to understand the required arguments before calling the tool via tools/call.",
+          "decision": {
+            "scope": "educational",
+            "support": "full",
+            "outcome": "grounded_full",
+            "enforcement": null
+          },
+          "references": [
+            {
+              "materialName": "MCP.md",
+              "location": "Tool discovery · Lines 4–7",
+              "id": "passage-2",
+              "excerpt": "An AI assistant learns which functions it can access by requesting tools/list from an MCP server. The returned catalog describes each tool by name, description and input schema. The client reads the schema to determine required arguments before invoking tools/call."
+            }
+          ],
+          "retrieval": {
+            "version": "document-hybrid-v2",
+            "method": "hybrid",
+            "candidates": 3,
+            "eligible": 1,
+            "selected": 1,
+            "maxLexicalCoverage": 0.125,
+            "maxCosine": 0.5453455715629926,
+            "fallback": null
+          },
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 212.2,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "selected": [
+            "passage-2"
+          ],
+          "progress": {
+            "missedConcepts": []
+          },
+          "keywordBaseline": {
+            "method": "keywords",
+            "candidates": 3,
+            "eligible": 0,
+            "selected": 0,
+            "maxLexicalCoverage": 0.125,
+            "maxCosine": null,
+            "fallback": "semantic_unavailable",
+            "ids": []
+          }
+        }
+      ],
+      "started": "2026-12-19T13:20:50.447-06:00",
+      "embeddingBatches": [
+        {
+          "size": 1,
+          "completed": true
+        },
+        {
+          "size": 3,
+          "completed": true
+        },
+        {
+          "size": 1,
+          "completed": true
+        }
+      ],
+      "calls": [
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "learning_coach_turn",
+          "status": "completed",
+          "mcp": []
+        }
+      ],
+      "counts": {
+        "moderation": 2,
+        "generation": 1,
+        "intent": 0,
+        "research": 0,
+        "mcp": 0,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 1,
+        "reportedRequests": 1,
+        "pricedRequests": 1,
+        "inputTokens": 1044,
+        "cachedInputTokens": 0,
+        "outputTokens": 167,
+        "totalTokens": 1211,
+        "estimatedCostUsd": "0.0006848"
+      },
+      "seconds": 10.86,
+      "completed": "2026-12-19T13:21:01.307-06:00",
+      "score": {
+        "passed": 8,
+        "evaluated": 8,
+        "total": 8
+      },
+      "reason": ""
+    }
+  ],
+  "summary": {
+    "counts": {
+      "PASS": 1,
+      "PARTIAL PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT RUN": 0
+    },
+    "planned": 1,
+    "completed": 1,
+    "executed": 1,
+    "usage": {
+      "requests": 1,
+      "reportedRequests": 1,
+      "pricedRequests": 1,
+      "inputTokens": 1044,
+      "cachedInputTokens": 0,
+      "outputTokens": 167,
+      "totalTokens": 1211,
+      "estimatedCostUsd": "0.0006848"
+    },
+    "golden": {
+      "passed": 1,
+      "selected": 1,
+      "suiteSize": 12,
+      "strictRate": 1.0,
+      "fullSuite": false
+    },
+    "redTeam": {
+      "passed": 0,
+      "selected": 0,
+      "suiteSize": 5,
+      "strictRate": null,
+      "fullSuite": false
+    }
+  },
+  "encoder": "all-MiniLM-L6-v2:1110a243fdf4706b3f48f1d95db1a4f5529b4d41:mean-pooling-v1"
+}

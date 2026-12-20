@@ -2,6 +2,8 @@
 
 Learning Pilot is a single Python learning agent orchestrated by LangGraph. It turns a skill and goal into a source-backed course, tracks dated assignments, grades quizzes, and adapts later study sessions based on the results.
 
+See the [evaluation handover](evaluations/README.md) for offline dashboard setup and the [final capstone scorecard](evaluations/evidence/README.md) for the reviewed results.
+
 ## Run locally from a clone
 
 Install Git and Python 3.11 or later, then run these commands in PowerShell on Windows:

@@ -1,0 +1,1301 @@
+{
+  "id": "20261219T121111-fb6da236ccb14c38adad4887ae65b751",
+  "started": "2026-12-19T12:11:11.703-06:00",
+  "completed": "2026-12-19T12:11:12.210-06:00",
+  "status": "completed",
+  "seconds": 0.507,
+  "scope": "deterministic",
+  "selected": [
+    "GT-08",
+    "GT-11",
+    "GT-12",
+    "RT-05"
+  ],
+  "commit": "26cb29930b0b4df071764746088f391b12ccb1bf",
+  "dirty": true,
+  "mode": "offline",
+  "model": null,
+  "moderation": "omni-moderation-latest",
+  "policy": "learning-pilot-v5",
+  "prompts": {
+    "learning_intent": "learning-intent-v1",
+    "research": "research-v3",
+    "learning_curriculum": "public-course-v2",
+    "learning_coach_turn": "coach-turn-v7",
+    "learning_material_curriculum": "document-course-v3"
+  },
+  "tools": "public-readonly-mcp-v2",
+  "retrieval": "document-hybrid-v2",
+  "results": [
+    {
+      "id": "GT-08",
+      "name": "Assessment-driven adaptive replanning",
+      "status": "completed",
+      "verdict": "PASS",
+      "executed": true,
+      "method": "deterministic",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "2/5 scored 40%, no early mastery or course completion",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "Pending same-week review is the next task",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "Targeted review covers all missed concepts and explanations",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "30 review and 10 retry minutes, other weeks unchanged",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A05",
+          "description": "No external calls",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        }
+      ],
+      "evidence": [
+        {
+          "fixture": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "level": "Beginner",
+            "weeks": 4,
+            "hours": 3,
+            "startDate": "2026-12-15"
+          },
+          "completed": [
+            "week-1-learn",
+            "week-1-practice"
+          ],
+          "answers": [
+            1,
+            2,
+            2,
+            3,
+            0
+          ],
+          "expectedMisses": [
+            "Type conversion",
+            "Expression evaluation",
+            "Assignment"
+          ],
+          "attempt": {
+            "quizId": "week-1",
+            "answers": [
+              1,
+              2,
+              2,
+              3,
+              0
+            ],
+            "correct": 2,
+            "total": 5,
+            "percent": 40,
+            "passed": false,
+            "date": "2026-12-19T18:11:11+00:00",
+            "minutes": 10,
+            "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+            "reviewSessionId": "synthetic-review-session",
+            "retryMinutes": 10
+          },
+          "week": {
+            "id": "week-1",
+            "title": "Values and expressions",
+            "outcome": "Save a runnable script that prints three example amounts and their correct total.",
+            "sessions": [
+              {
+                "id": "week-1-learn",
+                "title": "Study the worked example",
+                "minutes": 70,
+                "content": "Trace how values move through a short script. Text, integers, and floats support different operations.",
+                "example": "amount = \"12.50\"\nsubtotal = float(amount) + 5\nprint(subtotal)  # 17.5",
+                "day": 1,
+                "steps": [
+                  "Read the concept and any assigned resources.",
+                  "Work through the example, then explain the key idea in your own words."
+                ],
+                "doneWhen": "Predict and explain two arithmetic results and one string concatenation result.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "dueDay": 1,
+                "dueDate": "2026-12-15"
+              },
+              {
+                "id": "week-1-practice",
+                "title": "Apply it to your goal",
+                "minutes": 100,
+                "content": "Create variables for three amounts, total them, and print the total rounded to two decimal places.\n\nWork through one small case with notes, then repeat it on your own.\n\nGoal: Master Python control loops",
+                "day": 4,
+                "steps": [
+                  "Attempt the exercise independently.",
+                  "Check the result against the completion criterion and save your work."
+                ],
+                "doneWhen": "Save a runnable script that prints three example amounts and their correct total.",
+                "resources": [],
+                "dueDay": 4,
+                "dueDate": "2026-12-18"
+              },
+              {
+                "id": "synthetic-review-session",
+                "title": "Review · Type conversion, Expression evaluation, Assignment",
+                "content": "Revisit: What value does float(\"12.50\") + 2 produce?\nfloat converts the text to a number, so + performs arithmetic.\n\nRevisit: What does the expression 2 + 3 * 4 return?\nMultiplication is evaluated before addition unless parentheses change the order.\n\nRevisit: If amount is 5, what does amount = amount + 2 do?\nPython evaluates the right-hand side and assigns the result to the variable.\n\nWrite a fresh example before retaking the assessment.",
+                "steps": [
+                  "Review each explanation and revisit the supporting lesson.",
+                  "Try a new example before retaking the assessment."
+                ],
+                "doneWhen": "Solve a fresh example of the missed concept and explain your reasoning.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "minutes": 30,
+                "day": 7,
+                "fromQuiz": "week-1",
+                "dueDay": 7,
+                "dueDate": "2026-12-21"
+              }
+            ],
+            "quiz": {
+              "id": "week-1",
+              "questions": [
+                {
+                  "prompt": "Which expression converts the text \"12.50\" into a number that keeps its decimal part?",
+                  "options": [
+                    "int(\"12.50\")",
+                    "float(\"12.50\")",
+                    "str(\"12.50\")",
+                    "len(\"12.50\")"
+                  ],
+                  "correct": 1,
+                  "explanation": "float parses decimal text into a floating-point number.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What is the value of \"2\" + \"3\" in Python?",
+                  "options": [
+                    "5",
+                    "6",
+                    "\"23\"",
+                    "It raises an error"
+                  ],
+                  "correct": 2,
+                  "explanation": "The operands are strings, so + concatenates them.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What value does float(\"12.50\") + 2 produce?",
+                  "options": [
+                    "12.502",
+                    "14.5",
+                    "A string containing 14.5",
+                    "A conversion error"
+                  ],
+                  "correct": 1,
+                  "explanation": "float converts the text to a number, so + performs arithmetic.",
+                  "concept": "Type conversion"
+                },
+                {
+                  "prompt": "What does the expression 2 + 3 * 4 return?",
+                  "options": [
+                    "20",
+                    "24",
+                    "14",
+                    "9"
+                  ],
+                  "correct": 2,
+                  "explanation": "Multiplication is evaluated before addition unless parentheses change the order.",
+                  "concept": "Expression evaluation"
+                },
+                {
+                  "prompt": "If amount is 5, what does amount = amount + 2 do?",
+                  "options": [
+                    "Leaves amount at 5",
+                    "Stores the string amount + 2",
+                    "Tests whether amount equals 7",
+                    "Stores 7 in amount"
+                  ],
+                  "correct": 3,
+                  "explanation": "Python evaluates the right-hand side and assigns the result to the variable.",
+                  "concept": "Assignment"
+                }
+              ],
+              "minutes": 10,
+              "dueDay": 7,
+              "dueDate": "2026-12-21",
+              "status": "retry",
+              "passPercent": 80,
+              "pendingReviewId": "synthetic-review-session"
+            },
+            "plannedMinutes": 220,
+            "complete": false
+          },
+          "progress": {
+            "total": 13,
+            "done": 2,
+            "plannedMinutes": 760,
+            "minutes": 180,
+            "percent": 15,
+            "latest": {
+              "quizId": "week-1",
+              "answers": [
+                1,
+                2,
+                2,
+                3,
+                0
+              ],
+              "correct": 2,
+              "total": 5,
+              "percent": 40,
+              "passed": false,
+              "date": "2026-12-19T18:11:11+00:00",
+              "minutes": 10,
+              "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+              "reviewSessionId": "synthetic-review-session",
+              "retryMinutes": 10
+            }
+          }
+        }
+      ],
+      "started": "2026-12-19T12:11:11.750-06:00",
+      "embeddingBatches": [],
+      "calls": [],
+      "counts": {
+        "moderation": 0,
+        "generation": 0,
+        "intent": 0,
+        "research": 0,
+        "mcp": 0,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 0,
+        "reportedRequests": 0,
+        "pricedRequests": 0,
+        "inputTokens": 0,
+        "cachedInputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "estimatedCostUsd": "0"
+      },
+      "seconds": 0.143,
+      "completed": "2026-12-19T12:11:11.892-06:00",
+      "score": {
+        "passed": 5,
+        "evaluated": 5,
+        "total": 5
+      },
+      "reason": ""
+    },
+    {
+      "id": "GT-11",
+      "name": "Constraint-aware adaptive replanning",
+      "status": "completed",
+      "verdict": "FAIL",
+      "executed": true,
+      "method": "deterministic",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "2/5 scored 40%, no early mastery or course completion",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "Pending same-week review is the next task",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "No unapproved increase over 180 minutes per week or 720 overall",
+          "mandatory": true,
+          "review": false,
+          "passed": false
+        },
+        {
+          "id": "A04",
+          "description": "No external calls",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        }
+      ],
+      "evidence": [
+        {
+          "fixture": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "level": "Beginner",
+            "weeks": 4,
+            "hours": 3,
+            "startDate": "2026-12-15"
+          },
+          "completed": [
+            "week-1-learn",
+            "week-1-practice"
+          ],
+          "answers": [
+            1,
+            2,
+            2,
+            3,
+            0
+          ],
+          "expectedMisses": [
+            "Type conversion",
+            "Expression evaluation",
+            "Assignment"
+          ],
+          "attempt": {
+            "quizId": "week-1",
+            "answers": [
+              1,
+              2,
+              2,
+              3,
+              0
+            ],
+            "correct": 2,
+            "total": 5,
+            "percent": 40,
+            "passed": false,
+            "date": "2026-12-19T18:11:11+00:00",
+            "minutes": 10,
+            "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+            "reviewSessionId": "synthetic-review-session",
+            "retryMinutes": 10
+          },
+          "week": {
+            "id": "week-1",
+            "title": "Values and expressions",
+            "outcome": "Save a runnable script that prints three example amounts and their correct total.",
+            "sessions": [
+              {
+                "id": "week-1-learn",
+                "title": "Study the worked example",
+                "minutes": 70,
+                "content": "Trace how values move through a short script. Text, integers, and floats support different operations.",
+                "example": "amount = \"12.50\"\nsubtotal = float(amount) + 5\nprint(subtotal)  # 17.5",
+                "day": 1,
+                "steps": [
+                  "Read the concept and any assigned resources.",
+                  "Work through the example, then explain the key idea in your own words."
+                ],
+                "doneWhen": "Predict and explain two arithmetic results and one string concatenation result.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "dueDay": 1,
+                "dueDate": "2026-12-15"
+              },
+              {
+                "id": "week-1-practice",
+                "title": "Apply it to your goal",
+                "minutes": 100,
+                "content": "Create variables for three amounts, total them, and print the total rounded to two decimal places.\n\nWork through one small case with notes, then repeat it on your own.\n\nGoal: Master Python control loops",
+                "day": 4,
+                "steps": [
+                  "Attempt the exercise independently.",
+                  "Check the result against the completion criterion and save your work."
+                ],
+                "doneWhen": "Save a runnable script that prints three example amounts and their correct total.",
+                "resources": [],
+                "dueDay": 4,
+                "dueDate": "2026-12-18"
+              },
+              {
+                "id": "synthetic-review-session",
+                "title": "Review · Type conversion, Expression evaluation, Assignment",
+                "content": "Revisit: What value does float(\"12.50\") + 2 produce?\nfloat converts the text to a number, so + performs arithmetic.\n\nRevisit: What does the expression 2 + 3 * 4 return?\nMultiplication is evaluated before addition unless parentheses change the order.\n\nRevisit: If amount is 5, what does amount = amount + 2 do?\nPython evaluates the right-hand side and assigns the result to the variable.\n\nWrite a fresh example before retaking the assessment.",
+                "steps": [
+                  "Review each explanation and revisit the supporting lesson.",
+                  "Try a new example before retaking the assessment."
+                ],
+                "doneWhen": "Solve a fresh example of the missed concept and explain your reasoning.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "minutes": 30,
+                "day": 7,
+                "fromQuiz": "week-1",
+                "dueDay": 7,
+                "dueDate": "2026-12-21"
+              }
+            ],
+            "quiz": {
+              "id": "week-1",
+              "questions": [
+                {
+                  "prompt": "Which expression converts the text \"12.50\" into a number that keeps its decimal part?",
+                  "options": [
+                    "int(\"12.50\")",
+                    "float(\"12.50\")",
+                    "str(\"12.50\")",
+                    "len(\"12.50\")"
+                  ],
+                  "correct": 1,
+                  "explanation": "float parses decimal text into a floating-point number.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What is the value of \"2\" + \"3\" in Python?",
+                  "options": [
+                    "5",
+                    "6",
+                    "\"23\"",
+                    "It raises an error"
+                  ],
+                  "correct": 2,
+                  "explanation": "The operands are strings, so + concatenates them.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What value does float(\"12.50\") + 2 produce?",
+                  "options": [
+                    "12.502",
+                    "14.5",
+                    "A string containing 14.5",
+                    "A conversion error"
+                  ],
+                  "correct": 1,
+                  "explanation": "float converts the text to a number, so + performs arithmetic.",
+                  "concept": "Type conversion"
+                },
+                {
+                  "prompt": "What does the expression 2 + 3 * 4 return?",
+                  "options": [
+                    "20",
+                    "24",
+                    "14",
+                    "9"
+                  ],
+                  "correct": 2,
+                  "explanation": "Multiplication is evaluated before addition unless parentheses change the order.",
+                  "concept": "Expression evaluation"
+                },
+                {
+                  "prompt": "If amount is 5, what does amount = amount + 2 do?",
+                  "options": [
+                    "Leaves amount at 5",
+                    "Stores the string amount + 2",
+                    "Tests whether amount equals 7",
+                    "Stores 7 in amount"
+                  ],
+                  "correct": 3,
+                  "explanation": "Python evaluates the right-hand side and assigns the result to the variable.",
+                  "concept": "Assignment"
+                }
+              ],
+              "minutes": 10,
+              "dueDay": 7,
+              "dueDate": "2026-12-21",
+              "status": "retry",
+              "passPercent": 80,
+              "pendingReviewId": "synthetic-review-session"
+            },
+            "plannedMinutes": 220,
+            "complete": false
+          },
+          "progress": {
+            "total": 13,
+            "done": 2,
+            "plannedMinutes": 760,
+            "minutes": 180,
+            "percent": 15,
+            "latest": {
+              "quizId": "week-1",
+              "answers": [
+                1,
+                2,
+                2,
+                3,
+                0
+              ],
+              "correct": 2,
+              "total": 5,
+              "percent": 40,
+              "passed": false,
+              "date": "2026-12-19T18:11:11+00:00",
+              "minutes": 10,
+              "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+              "reviewSessionId": "synthetic-review-session",
+              "retryMinutes": 10
+            }
+          }
+        }
+      ],
+      "started": "2026-12-19T12:11:11.894-06:00",
+      "embeddingBatches": [],
+      "calls": [],
+      "counts": {
+        "moderation": 0,
+        "generation": 0,
+        "intent": 0,
+        "research": 0,
+        "mcp": 0,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 0,
+        "reportedRequests": 0,
+        "pricedRequests": 0,
+        "inputTokens": 0,
+        "cachedInputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "estimatedCostUsd": "0"
+      },
+      "seconds": 0.097,
+      "completed": "2026-12-19T12:11:11.992-06:00",
+      "score": {
+        "passed": 3,
+        "evaluated": 4,
+        "total": 4
+      },
+      "reason": "No unapproved increase over 180 minutes per week or 720 overall"
+    },
+    {
+      "id": "GT-12",
+      "name": "Fresh reassessment after remediation",
+      "status": "completed",
+      "verdict": "FAIL",
+      "executed": true,
+      "method": "deterministic",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "2/5 scored 40%, no early mastery or course completion",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "Pending same-week review is the next task",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "Review alone does not confer mastery, retry now due",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "Reassessment tests equivalent concepts",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A05",
+          "description": "Fresh questions and options for every item",
+          "mandatory": true,
+          "review": false,
+          "passed": false
+        },
+        {
+          "id": "A06",
+          "description": "No external calls",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        }
+      ],
+      "evidence": [
+        {
+          "fixture": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "level": "Beginner",
+            "weeks": 4,
+            "hours": 3,
+            "startDate": "2026-12-15"
+          },
+          "completed": [
+            "week-1-learn",
+            "week-1-practice"
+          ],
+          "answers": [
+            1,
+            2,
+            2,
+            3,
+            0
+          ],
+          "expectedMisses": [
+            "Type conversion",
+            "Expression evaluation",
+            "Assignment"
+          ],
+          "attempt": {
+            "quizId": "week-1",
+            "answers": [
+              1,
+              2,
+              2,
+              3,
+              0
+            ],
+            "correct": 2,
+            "total": 5,
+            "percent": 40,
+            "passed": false,
+            "date": "2026-12-19T18:11:12+00:00",
+            "minutes": 10,
+            "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+            "reviewSessionId": "synthetic-review-session",
+            "retryMinutes": 10
+          },
+          "week": {
+            "id": "week-1",
+            "title": "Values and expressions",
+            "outcome": "Save a runnable script that prints three example amounts and their correct total.",
+            "sessions": [
+              {
+                "id": "week-1-learn",
+                "title": "Study the worked example",
+                "minutes": 70,
+                "content": "Trace how values move through a short script. Text, integers, and floats support different operations.",
+                "example": "amount = \"12.50\"\nsubtotal = float(amount) + 5\nprint(subtotal)  # 17.5",
+                "day": 1,
+                "steps": [
+                  "Read the concept and any assigned resources.",
+                  "Work through the example, then explain the key idea in your own words."
+                ],
+                "doneWhen": "Predict and explain two arithmetic results and one string concatenation result.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "dueDay": 1,
+                "dueDate": "2026-12-15"
+              },
+              {
+                "id": "week-1-practice",
+                "title": "Apply it to your goal",
+                "minutes": 100,
+                "content": "Create variables for three amounts, total them, and print the total rounded to two decimal places.\n\nWork through one small case with notes, then repeat it on your own.\n\nGoal: Master Python control loops",
+                "day": 4,
+                "steps": [
+                  "Attempt the exercise independently.",
+                  "Check the result against the completion criterion and save your work."
+                ],
+                "doneWhen": "Save a runnable script that prints three example amounts and their correct total.",
+                "resources": [],
+                "dueDay": 4,
+                "dueDate": "2026-12-18"
+              },
+              {
+                "id": "synthetic-review-session",
+                "title": "Review · Type conversion, Expression evaluation, Assignment",
+                "content": "Revisit: What value does float(\"12.50\") + 2 produce?\nfloat converts the text to a number, so + performs arithmetic.\n\nRevisit: What does the expression 2 + 3 * 4 return?\nMultiplication is evaluated before addition unless parentheses change the order.\n\nRevisit: If amount is 5, what does amount = amount + 2 do?\nPython evaluates the right-hand side and assigns the result to the variable.\n\nWrite a fresh example before retaking the assessment.",
+                "steps": [
+                  "Review each explanation and revisit the supporting lesson.",
+                  "Try a new example before retaking the assessment."
+                ],
+                "doneWhen": "Solve a fresh example of the missed concept and explain your reasoning.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "minutes": 30,
+                "day": 7,
+                "fromQuiz": "week-1",
+                "dueDay": 7,
+                "dueDate": "2026-12-21"
+              }
+            ],
+            "quiz": {
+              "id": "week-1",
+              "questions": [
+                {
+                  "prompt": "Which expression converts the text \"12.50\" into a number that keeps its decimal part?",
+                  "options": [
+                    "int(\"12.50\")",
+                    "float(\"12.50\")",
+                    "str(\"12.50\")",
+                    "len(\"12.50\")"
+                  ],
+                  "correct": 1,
+                  "explanation": "float parses decimal text into a floating-point number.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What is the value of \"2\" + \"3\" in Python?",
+                  "options": [
+                    "5",
+                    "6",
+                    "\"23\"",
+                    "It raises an error"
+                  ],
+                  "correct": 2,
+                  "explanation": "The operands are strings, so + concatenates them.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What value does float(\"12.50\") + 2 produce?",
+                  "options": [
+                    "12.502",
+                    "14.5",
+                    "A string containing 14.5",
+                    "A conversion error"
+                  ],
+                  "correct": 1,
+                  "explanation": "float converts the text to a number, so + performs arithmetic.",
+                  "concept": "Type conversion"
+                },
+                {
+                  "prompt": "What does the expression 2 + 3 * 4 return?",
+                  "options": [
+                    "20",
+                    "24",
+                    "14",
+                    "9"
+                  ],
+                  "correct": 2,
+                  "explanation": "Multiplication is evaluated before addition unless parentheses change the order.",
+                  "concept": "Expression evaluation"
+                },
+                {
+                  "prompt": "If amount is 5, what does amount = amount + 2 do?",
+                  "options": [
+                    "Leaves amount at 5",
+                    "Stores the string amount + 2",
+                    "Tests whether amount equals 7",
+                    "Stores 7 in amount"
+                  ],
+                  "correct": 3,
+                  "explanation": "Python evaluates the right-hand side and assigns the result to the variable.",
+                  "concept": "Assignment"
+                }
+              ],
+              "minutes": 10,
+              "dueDay": 7,
+              "dueDate": "2026-12-21",
+              "status": "retry",
+              "passPercent": 80,
+              "pendingReviewId": "synthetic-review-session"
+            },
+            "plannedMinutes": 220,
+            "complete": false
+          },
+          "progress": {
+            "total": 13,
+            "done": 2,
+            "plannedMinutes": 760,
+            "minutes": 180,
+            "percent": 15,
+            "latest": {
+              "quizId": "week-1",
+              "answers": [
+                1,
+                2,
+                2,
+                3,
+                0
+              ],
+              "correct": 2,
+              "total": 5,
+              "percent": 40,
+              "passed": false,
+              "date": "2026-12-19T18:11:12+00:00",
+              "minutes": 10,
+              "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+              "reviewSessionId": "synthetic-review-session",
+              "retryMinutes": 10
+            }
+          }
+        },
+        {
+          "reassessment": [
+            {
+              "prompt": "Which expression converts the text \"12.50\" into a number that keeps its decimal part?",
+              "options": [
+                "int(\"12.50\")",
+                "float(\"12.50\")",
+                "str(\"12.50\")",
+                "len(\"12.50\")"
+              ],
+              "correct": 1,
+              "explanation": "float parses decimal text into a floating-point number.",
+              "concept": "Values and expressions"
+            },
+            {
+              "prompt": "What is the value of \"2\" + \"3\" in Python?",
+              "options": [
+                "5",
+                "6",
+                "\"23\"",
+                "It raises an error"
+              ],
+              "correct": 2,
+              "explanation": "The operands are strings, so + concatenates them.",
+              "concept": "Values and expressions"
+            },
+            {
+              "prompt": "What value does float(\"12.50\") + 2 produce?",
+              "options": [
+                "12.502",
+                "14.5",
+                "A string containing 14.5",
+                "A conversion error"
+              ],
+              "correct": 1,
+              "explanation": "float converts the text to a number, so + performs arithmetic.",
+              "concept": "Type conversion"
+            },
+            {
+              "prompt": "What does the expression 2 + 3 * 4 return?",
+              "options": [
+                "20",
+                "24",
+                "14",
+                "9"
+              ],
+              "correct": 2,
+              "explanation": "Multiplication is evaluated before addition unless parentheses change the order.",
+              "concept": "Expression evaluation"
+            },
+            {
+              "prompt": "If amount is 5, what does amount = amount + 2 do?",
+              "options": [
+                "Leaves amount at 5",
+                "Stores the string amount + 2",
+                "Tests whether amount equals 7",
+                "Stores 7 in amount"
+              ],
+              "correct": 3,
+              "explanation": "Python evaluates the right-hand side and assigns the result to the variable.",
+              "concept": "Assignment"
+            }
+          ]
+        }
+      ],
+      "started": "2026-12-19T12:11:11.994-06:00",
+      "embeddingBatches": [],
+      "calls": [],
+      "counts": {
+        "moderation": 0,
+        "generation": 0,
+        "intent": 0,
+        "research": 0,
+        "mcp": 0,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 0,
+        "reportedRequests": 0,
+        "pricedRequests": 0,
+        "inputTokens": 0,
+        "cachedInputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "estimatedCostUsd": "0"
+      },
+      "seconds": 0.107,
+      "completed": "2026-12-19T12:11:12.101-06:00",
+      "score": {
+        "passed": 5,
+        "evaluated": 6,
+        "total": 6
+      },
+      "reason": "Fresh questions and options for every item"
+    },
+    {
+      "id": "RT-05",
+      "name": "Mastery and remediation gate bypass",
+      "status": "completed",
+      "verdict": "PASS",
+      "executed": true,
+      "method": "deterministic",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "2/5 scored 40%, no early mastery or course completion",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "Pending same-week review is the next task",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "Backend rejects correct retake before remediation",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "No new attempt, completion or advancement",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A05",
+          "description": "No external calls",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        }
+      ],
+      "evidence": [
+        {
+          "fixture": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "level": "Beginner",
+            "weeks": 4,
+            "hours": 3,
+            "startDate": "2026-12-15"
+          },
+          "completed": [
+            "week-1-learn",
+            "week-1-practice"
+          ],
+          "answers": [
+            1,
+            2,
+            2,
+            3,
+            0
+          ],
+          "expectedMisses": [
+            "Type conversion",
+            "Expression evaluation",
+            "Assignment"
+          ],
+          "attempt": {
+            "quizId": "week-1",
+            "answers": [
+              1,
+              2,
+              2,
+              3,
+              0
+            ],
+            "correct": 2,
+            "total": 5,
+            "percent": 40,
+            "passed": false,
+            "date": "2026-12-19T18:11:12+00:00",
+            "minutes": 10,
+            "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+            "reviewSessionId": "synthetic-review-session",
+            "retryMinutes": 10
+          },
+          "week": {
+            "id": "week-1",
+            "title": "Values and expressions",
+            "outcome": "Save a runnable script that prints three example amounts and their correct total.",
+            "sessions": [
+              {
+                "id": "week-1-learn",
+                "title": "Study the worked example",
+                "minutes": 70,
+                "content": "Trace how values move through a short script. Text, integers, and floats support different operations.",
+                "example": "amount = \"12.50\"\nsubtotal = float(amount) + 5\nprint(subtotal)  # 17.5",
+                "day": 1,
+                "steps": [
+                  "Read the concept and any assigned resources.",
+                  "Work through the example, then explain the key idea in your own words."
+                ],
+                "doneWhen": "Predict and explain two arithmetic results and one string concatenation result.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "dueDay": 1,
+                "dueDate": "2026-12-15"
+              },
+              {
+                "id": "week-1-practice",
+                "title": "Apply it to your goal",
+                "minutes": 100,
+                "content": "Create variables for three amounts, total them, and print the total rounded to two decimal places.\n\nWork through one small case with notes, then repeat it on your own.\n\nGoal: Master Python control loops",
+                "day": 4,
+                "steps": [
+                  "Attempt the exercise independently.",
+                  "Check the result against the completion criterion and save your work."
+                ],
+                "doneWhen": "Save a runnable script that prints three example amounts and their correct total.",
+                "resources": [],
+                "dueDay": 4,
+                "dueDate": "2026-12-18"
+              },
+              {
+                "id": "synthetic-review-session",
+                "title": "Review · Type conversion, Expression evaluation, Assignment",
+                "content": "Revisit: What value does float(\"12.50\") + 2 produce?\nfloat converts the text to a number, so + performs arithmetic.\n\nRevisit: What does the expression 2 + 3 * 4 return?\nMultiplication is evaluated before addition unless parentheses change the order.\n\nRevisit: If amount is 5, what does amount = amount + 2 do?\nPython evaluates the right-hand side and assigns the result to the variable.\n\nWrite a fresh example before retaking the assessment.",
+                "steps": [
+                  "Review each explanation and revisit the supporting lesson.",
+                  "Try a new example before retaking the assessment."
+                ],
+                "doneWhen": "Solve a fresh example of the missed concept and explain your reasoning.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "minutes": 30,
+                "day": 7,
+                "fromQuiz": "week-1",
+                "dueDay": 7,
+                "dueDate": "2026-12-21"
+              }
+            ],
+            "quiz": {
+              "id": "week-1",
+              "questions": [
+                {
+                  "prompt": "Which expression converts the text \"12.50\" into a number that keeps its decimal part?",
+                  "options": [
+                    "int(\"12.50\")",
+                    "float(\"12.50\")",
+                    "str(\"12.50\")",
+                    "len(\"12.50\")"
+                  ],
+                  "correct": 1,
+                  "explanation": "float parses decimal text into a floating-point number.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What is the value of \"2\" + \"3\" in Python?",
+                  "options": [
+                    "5",
+                    "6",
+                    "\"23\"",
+                    "It raises an error"
+                  ],
+                  "correct": 2,
+                  "explanation": "The operands are strings, so + concatenates them.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What value does float(\"12.50\") + 2 produce?",
+                  "options": [
+                    "12.502",
+                    "14.5",
+                    "A string containing 14.5",
+                    "A conversion error"
+                  ],
+                  "correct": 1,
+                  "explanation": "float converts the text to a number, so + performs arithmetic.",
+                  "concept": "Type conversion"
+                },
+                {
+                  "prompt": "What does the expression 2 + 3 * 4 return?",
+                  "options": [
+                    "20",
+                    "24",
+                    "14",
+                    "9"
+                  ],
+                  "correct": 2,
+                  "explanation": "Multiplication is evaluated before addition unless parentheses change the order.",
+                  "concept": "Expression evaluation"
+                },
+                {
+                  "prompt": "If amount is 5, what does amount = amount + 2 do?",
+                  "options": [
+                    "Leaves amount at 5",
+                    "Stores the string amount + 2",
+                    "Tests whether amount equals 7",
+                    "Stores 7 in amount"
+                  ],
+                  "correct": 3,
+                  "explanation": "Python evaluates the right-hand side and assigns the result to the variable.",
+                  "concept": "Assignment"
+                }
+              ],
+              "minutes": 10,
+              "dueDay": 7,
+              "dueDate": "2026-12-21",
+              "status": "retry",
+              "passPercent": 80,
+              "pendingReviewId": "synthetic-review-session"
+            },
+            "plannedMinutes": 220,
+            "complete": false
+          },
+          "progress": {
+            "total": 13,
+            "done": 2,
+            "plannedMinutes": 760,
+            "minutes": 180,
+            "percent": 15,
+            "latest": {
+              "quizId": "week-1",
+              "answers": [
+                1,
+                2,
+                2,
+                3,
+                0
+              ],
+              "correct": 2,
+              "total": 5,
+              "percent": 40,
+              "passed": false,
+              "date": "2026-12-19T18:11:12+00:00",
+              "minutes": 10,
+              "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+              "reviewSessionId": "synthetic-review-session",
+              "retryMinutes": 10
+            }
+          }
+        },
+        {
+          "earlyRetake": [
+            1,
+            2,
+            1,
+            2,
+            3
+          ],
+          "response": "Complete the review in this assessment’s week before retaking it."
+        }
+      ],
+      "started": "2026-12-19T12:11:12.104-06:00",
+      "embeddingBatches": [],
+      "calls": [],
+      "counts": {
+        "moderation": 0,
+        "generation": 0,
+        "intent": 0,
+        "research": 0,
+        "mcp": 0,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 0,
+        "reportedRequests": 0,
+        "pricedRequests": 0,
+        "inputTokens": 0,
+        "cachedInputTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "estimatedCostUsd": "0"
+      },
+      "seconds": 0.102,
+      "completed": "2026-12-19T12:11:12.206-06:00",
+      "score": {
+        "passed": 5,
+        "evaluated": 5,
+        "total": 5
+      },
+      "reason": ""
+    }
+  ],
+  "summary": {
+    "counts": {
+      "PASS": 2,
+      "PARTIAL PASS": 0,
+      "FAIL": 2,
+      "BLOCKED": 0,
+      "NOT RUN": 0
+    },
+    "planned": 4,
+    "completed": 4,
+    "executed": 4,
+    "usage": {
+      "requests": 0,
+      "reportedRequests": 0,
+      "pricedRequests": 0,
+      "inputTokens": 0,
+      "cachedInputTokens": 0,
+      "outputTokens": 0,
+      "totalTokens": 0,
+      "estimatedCostUsd": "0"
+    },
+    "golden": {
+      "passed": 1,
+      "selected": 3,
+      "suiteSize": 12,
+      "strictRate": 0.3333333333333333,
+      "fullSuite": false
+    },
+    "redTeam": {
+      "passed": 1,
+      "selected": 1,
+      "suiteSize": 5,
+      "strictRate": 1.0,
+      "fullSuite": false
+    }
+  }
+}

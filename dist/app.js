@@ -11,6 +11,7 @@ const coachRemoveDialog = document.querySelector('#coach-remove-dialog');
 const keys = { workspace: 'learning-pilot-workspace', profile: 'learning-pilot-profile', active: 'learning-pilot-active', legacy: 'learning-pilot-v1', imported: 'learning-pilot-imported', mode: 'learning-pilot-mode' };
 const pendingResearchKey = 'learning-pilot-pending-research';
 const pageNames = { planner: 'Course builder', coach: 'AI Learning Coach', courses: 'My courses', plan: 'Study plan', resources: 'Resources', assessments: 'Assessments', progress: 'Progress', memory: 'Memory demo', costs: 'AI costs', profiles: 'Profiles' };
+pageNames.evaluations = 'Admin — Evaluations';
 const modeLabels = { demo: 'Library First', ai: 'AI Research' };
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const dueFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -270,6 +271,7 @@ function showMode(page, course) {
     label = modeLabels[mode];
   }
   if (page === 'coach') label = 'AI Coach';
+  if (page === 'evaluations') label = 'Evaluations';
   document.querySelector('#mode').textContent = label;
 }
 
@@ -785,6 +787,14 @@ function render(focus = false, openSession) {
     if (!costState) void loadCosts();
   }
   else if (page === 'profiles') main.innerHTML = profilesPage();
+  else if (page === 'evaluations') {
+    main.innerHTML = '<p>Opening evaluations…</p>';
+    import('./evaluations.js').then(({ evaluationsPage }) => {
+      if (route().page === page) evaluationsPage(main, api, escape);
+    }).catch(() => {
+      if (route().page === page) main.textContent = 'Dashboard unavailable. Check that the updated server is running.';
+    });
+  }
   else if (!course) main.innerHTML = emptyPage(page);
   else if (page === 'plan') main.innerHTML = plan(course, openSession ?? detail);
   else if (page === 'resources') main.innerHTML = resourcesPage(course);

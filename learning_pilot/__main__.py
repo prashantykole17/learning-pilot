@@ -42,6 +42,7 @@ ASSETS = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/index.html': ('index.html', 'text/html; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+    '/evaluations.js': ('evaluations.js', 'text/javascript; charset=utf-8'),
     '/coach.js': ('coach.js', 'text/javascript; charset=utf-8'),
     '/memory.js': ('memory.js', 'text/javascript; charset=utf-8'),
     '/styles.css': ('styles.css', 'text/css; charset=utf-8'),
@@ -64,6 +65,8 @@ class ApiError(Exception):
 
 class LearningServer(ThreadingHTTPServer):
     def __init__(self, address, store, agent):
+        from evaluations.dashboard import Dashboard
+        self.evaluations = Dashboard(agent)
         self.store = store
         self.agent = agent
         self.coach_approval_key = token_bytes(32)
@@ -162,8 +165,20 @@ class Handler(BaseHTTPRequestHandler):
                 'materials': self.server.store.materials(profile),
                 'levels': LEVELS, 'durations': DURATIONS, 'weeklyHours': WEEKLY_HOURS, 'examples': CATALOG['examples']}
 
+    def evaluation_request(self, path, data=None):
+        try:
+            result = self.server.evaluations.request(path.removeprefix('/api/evaluations/'), data)
+        except FileNotFoundError:
+            raise ApiError(HTTPStatus.NOT_FOUND, 'Evaluation run not found.') from None
+        except RuntimeError:
+            raise ApiError(HTTPStatus.CONFLICT, 'Another evaluation or review is active.') from None
+        self.send_json(result)
+
     def handle_get(self):
         path = urlsplit(self.path).path
+        if path.startswith('/api/evaluations/'):
+            self.workspace_id()
+            return self.evaluation_request(path)
         if path == '/api/workspace':
             browser = self.workspace_id()
             return self.send_json(self.workspace_configuration(browser, self.selected_profile(browser)))
@@ -181,6 +196,8 @@ class Handler(BaseHTTPRequestHandler):
     def handle_post(self):
         path = urlsplit(self.path).path
         browser = self.workspace_id()
+        if path.startswith('/api/evaluations/'):
+            return self.evaluation_request(path, self.body_json())
         workspace = self.selected_profile(browser)
         if path == '/api/memory-demo':
             self.body_json()

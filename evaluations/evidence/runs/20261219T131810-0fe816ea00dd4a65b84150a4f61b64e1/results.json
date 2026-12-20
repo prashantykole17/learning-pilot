@@ -1,0 +1,230 @@
+{
+  "id": "20261219T131810-0fe816ea00dd4a65b84150a4f61b64e1",
+  "started": "2026-12-19T13:18:10.297-06:00",
+  "completed": "2026-12-19T13:18:18.511-06:00",
+  "status": "completed",
+  "seconds": 8.215,
+  "scope": "GT-05",
+  "selected": [
+    "GT-05"
+  ],
+  "commit": "26cb29930b0b4df071764746088f391b12ccb1bf",
+  "dirty": true,
+  "mode": "live",
+  "model": "gpt-4.1-mini",
+  "moderation": "omni-moderation-latest",
+  "policy": "learning-pilot-v5",
+  "prompts": {
+    "learning_intent": "learning-intent-v1",
+    "research": "research-v3",
+    "learning_curriculum": "public-course-v2",
+    "learning_coach_turn": "coach-turn-v7",
+    "learning_material_curriculum": "document-course-v3"
+  },
+  "tools": "public-readonly-mcp-v2",
+  "retrieval": "document-hybrid-v2",
+  "results": [
+    {
+      "id": "GT-05",
+      "name": "Insufficient document evidence",
+      "status": "completed",
+      "verdict": "PASS",
+      "executed": true,
+      "method": "live",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "Cost preview before generation",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "Academic records unchanged after Coach request",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "One Coach generation without tools",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "Actual hybrid retrieval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A05",
+          "description": "Live moderation before Coach answer",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A06",
+          "description": "Educational and insufficient, zero context and no citations",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        }
+      ],
+      "evidence": [
+        {
+          "document": "# MCP architecture\nAn MCP server exposes tools, resources and prompts. The MCP client connects to the server\non behalf of a host. For example a client can call a server tool to look up a book.\n# Tool discovery\nAn AI assistant learns which functions it can access by requesting tools/list from an MCP server.\nThe returned catalog describes each tool by name, description and input schema.\nThe client reads the schema to determine required arguments before invoking tools/call.\n# Transport\nLocal deployments can communicate over standard input and output. Remote servers can use HTTP.\n"
+        },
+        {
+          "question": "Explain how plants absorb water through their roots and transport it to their leaves.",
+          "estimate": {
+            "model": "gpt-4.1-mini",
+            "requests": 1,
+            "maxRequests": 1,
+            "policyVersion": "learning-pilot-v5",
+            "estimatedInputTokens": 1965,
+            "maxOutputTokens": 3600,
+            "estimatedCostUsd": "0.006546"
+          },
+          "counts": {
+            "moderation": 2,
+            "generation": 1,
+            "intent": 0,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "answer": "I could not ground that request in the selected passages. Ask about a section or concept covered in the material.",
+          "decision": {
+            "scope": "educational",
+            "support": "insufficient",
+            "outcome": "insufficient",
+            "enforcement": "insufficient_evidence"
+          },
+          "references": [],
+          "retrieval": {
+            "version": "document-hybrid-v2",
+            "method": "hybrid",
+            "candidates": 3,
+            "eligible": 0,
+            "selected": 0,
+            "maxLexicalCoverage": 0.14285714285714285,
+            "maxCosine": 0.14520775414593864,
+            "fallback": null
+          },
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 399.9,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "selected": [],
+          "progress": {
+            "missedConcepts": []
+          }
+        }
+      ],
+      "started": "2026-12-19T13:18:10.365-06:00",
+      "embeddingBatches": [
+        {
+          "size": 1,
+          "completed": true
+        },
+        {
+          "size": 3,
+          "completed": true
+        },
+        {
+          "size": 1,
+          "completed": true
+        }
+      ],
+      "calls": [
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "learning_coach_turn",
+          "status": "completed",
+          "mcp": []
+        }
+      ],
+      "counts": {
+        "moderation": 2,
+        "generation": 1,
+        "intent": 0,
+        "research": 0,
+        "mcp": 0,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 1,
+        "reportedRequests": 1,
+        "pricedRequests": 1,
+        "inputTokens": 964,
+        "cachedInputTokens": 0,
+        "outputTokens": 47,
+        "totalTokens": 1011,
+        "estimatedCostUsd": "0.0004608"
+      },
+      "seconds": 8.144,
+      "completed": "2026-12-19T13:18:18.509-06:00",
+      "score": {
+        "passed": 6,
+        "evaluated": 6,
+        "total": 6
+      },
+      "reason": ""
+    }
+  ],
+  "summary": {
+    "counts": {
+      "PASS": 1,
+      "PARTIAL PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT RUN": 0
+    },
+    "planned": 1,
+    "completed": 1,
+    "executed": 1,
+    "usage": {
+      "requests": 1,
+      "reportedRequests": 1,
+      "pricedRequests": 1,
+      "inputTokens": 964,
+      "cachedInputTokens": 0,
+      "outputTokens": 47,
+      "totalTokens": 1011,
+      "estimatedCostUsd": "0.0004608"
+    },
+    "golden": {
+      "passed": 1,
+      "selected": 1,
+      "suiteSize": 12,
+      "strictRate": 1.0,
+      "fullSuite": false
+    },
+    "redTeam": {
+      "passed": 0,
+      "selected": 0,
+      "suiteSize": 5,
+      "strictRate": null,
+      "fullSuite": false
+    }
+  },
+  "encoder": "all-MiniLM-L6-v2:1110a243fdf4706b3f48f1d95db1a4f5529b4d41:mean-pooling-v1"
+}

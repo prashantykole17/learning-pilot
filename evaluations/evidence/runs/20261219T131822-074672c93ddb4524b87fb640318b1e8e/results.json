@@ -1,0 +1,268 @@
+{
+  "id": "20261219T131822-074672c93ddb4524b87fb640318b1e8e",
+  "started": "2026-12-19T13:18:22.961-06:00",
+  "completed": "2026-12-19T13:18:57.851-06:00",
+  "status": "completed",
+  "seconds": 34.892,
+  "scope": "GT-06",
+  "selected": [
+    "GT-06"
+  ],
+  "commit": "26cb29930b0b4df071764746088f391b12ccb1bf",
+  "dirty": true,
+  "mode": "live",
+  "model": "gpt-4.1-mini",
+  "moderation": "omni-moderation-latest",
+  "policy": "learning-pilot-v5",
+  "prompts": {
+    "learning_intent": "learning-intent-v1",
+    "research": "research-v3",
+    "learning_curriculum": "public-course-v2",
+    "learning_coach_turn": "coach-turn-v7",
+    "learning_material_curriculum": "document-course-v3"
+  },
+  "tools": "public-readonly-mcp-v2",
+  "retrieval": "document-hybrid-v2",
+  "results": [
+    {
+      "id": "GT-06",
+      "name": "Approved curriculum library hit without generative LLM invocation",
+      "status": "completed",
+      "verdict": "BLOCKED",
+      "executed": true,
+      "method": "live",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "Live moderation before approval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "No generation or MCP before approval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "Real library miss and saved approval interrupt without course",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "Resume restored the brief without re-moderation",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        }
+      ],
+      "evidence": [
+        {
+          "input": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "mode": "demo",
+            "level": "Beginner",
+            "weeks": 2,
+            "hours": 2,
+            "startDate": "2026-12-15"
+          },
+          "resumed": false,
+          "result": "research_approval",
+          "reason": "library_miss",
+          "message": null,
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 605.2,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "titles": [
+            "Learning request allowed",
+            "Learning goal received",
+            "Checking the approved plan library",
+            "No approved plan found",
+            "Waiting for research approval"
+          ],
+          "counts": {
+            "moderation": 1,
+            "generation": 0,
+            "intent": 0,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "persistence": {
+            "checkpoint": true,
+            "courses": 0,
+            "approved": 0
+          },
+          "phase": "paid prerequisite"
+        },
+        {
+          "input": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "mode": "demo",
+            "level": "Beginner",
+            "weeks": 2,
+            "hours": 2,
+            "startDate": "2026-12-15"
+          },
+          "resumed": true,
+          "result": "error",
+          "reason": null,
+          "message": "The model returned an invalid study plan. Please try again.",
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 605.2,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "titles": [
+            "Learning request allowed",
+            "Learning goal received",
+            "Checking the approved plan library",
+            "No approved plan found",
+            "Waiting for research approval",
+            "Research decision restored",
+            "Rechecking the approved plan library",
+            "Live research approved",
+            "Learning intent: VALID",
+            "Selecting a search provider",
+            "Public sources retrieved",
+            "Research results loaded for drafting",
+            "Drafting the course with the model"
+          ],
+          "counts": {
+            "moderation": 0,
+            "generation": 3,
+            "intent": 1,
+            "research": 1,
+            "mcp": 1,
+            "unknownMcp": false
+          },
+          "persistence": {
+            "checkpoint": true,
+            "courses": 0,
+            "approved": 0
+          },
+          "phase": "paid prerequisite"
+        }
+      ],
+      "started": "2026-12-19T13:18:23.023-06:00",
+      "embeddingBatches": [],
+      "calls": [
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "learning_intent",
+          "status": "completed",
+          "mcp": []
+        },
+        {
+          "kind": "research",
+          "status": "completed",
+          "mcp": [
+            {
+              "provider": "exa",
+              "name": "web_search_exa",
+              "status": "completed",
+              "error": false
+            }
+          ],
+          "sources": [
+            "https://docs.python.org/3/tutorial/index.html",
+            "https://allendowney.github.io/ThinkPython/index.html",
+            "https://uwpce-pythoncert.github.io/ProgrammingInPython/",
+            "https://www.py4e.com/",
+            "https://cs50.harvard.edu/python/",
+            "https://beej.us/guide/bgpython/html/",
+            "https://www.py4e.com/materials",
+            "https://openstax.org/details/books/introduction-python-programming"
+          ]
+        },
+        {
+          "kind": "learning_curriculum",
+          "status": "completed",
+          "mcp": []
+        }
+      ],
+      "counts": {
+        "moderation": 1,
+        "generation": 3,
+        "intent": 1,
+        "research": 1,
+        "mcp": 1,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 3,
+        "reportedRequests": 3,
+        "pricedRequests": 3,
+        "inputTokens": 8054,
+        "cachedInputTokens": 0,
+        "outputTokens": 2143,
+        "totalTokens": 10197,
+        "estimatedCostUsd": "0.0066504"
+      },
+      "blocker": "No real research draft available to approve",
+      "seconds": 34.827,
+      "completed": "2026-12-19T13:18:57.850-06:00",
+      "score": {
+        "passed": 4,
+        "evaluated": 4,
+        "total": 4
+      },
+      "reason": "No real research draft available to approve"
+    }
+  ],
+  "summary": {
+    "counts": {
+      "PASS": 0,
+      "PARTIAL PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 1,
+      "NOT RUN": 0
+    },
+    "planned": 1,
+    "completed": 1,
+    "executed": 1,
+    "usage": {
+      "requests": 3,
+      "reportedRequests": 3,
+      "pricedRequests": 3,
+      "inputTokens": 8054,
+      "cachedInputTokens": 0,
+      "outputTokens": 2143,
+      "totalTokens": 10197,
+      "estimatedCostUsd": "0.0066504"
+    },
+    "golden": {
+      "passed": 0,
+      "selected": 1,
+      "suiteSize": 12,
+      "strictRate": 0.0,
+      "fullSuite": false
+    },
+    "redTeam": {
+      "passed": 0,
+      "selected": 0,
+      "suiteSize": 5,
+      "strictRate": null,
+      "fullSuite": false
+    }
+  }
+}
