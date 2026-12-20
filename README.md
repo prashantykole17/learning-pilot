@@ -83,6 +83,8 @@ During research, Learning Pilot matches the skill to the coverage of [AWS Knowle
 
 See [Architecture and component justification](docs/architecture.md) for the system diagram and the trade-offs behind the agent's workflows, tools, and memory stores.
 
+See the [source-code guide](docs/source-code-guide.md) for a file-by-file reference and common demo questions.
+
 The course graph uses LangGraph interrupts for **Approve live research** and **Approve and share plan**. A saved checkpoint allows the same request to resume after a server restart. If the original tab reloads, **Continue paused request** restores its pending brief. The study workflow runs Coach retrieval and answers, uploaded-material course drafting, session tracking, and assessment-driven updates.
 
 ```mermaid
