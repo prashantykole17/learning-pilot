@@ -53,15 +53,3 @@ The browser sends a request from `dist/app.js` to the Python server in `__main__
 | [tests/test_journal_evaluation.py](../tests/test_journal_evaluation.py) | Tests Coach retrieval, citation verification, scope checks, and model and tool limits. |
 | [tests/test_startup.py](../tests/test_startup.py) | Tests launcher behavior, API key handling, and database initialization. |
 | [tests/data/golden_coach.json](../tests/data/golden_coach.json) | Synthetic passages and expected matches used to evaluate retrieval. |
-
-## Common demo questions
-
-**Where does the agent decide what runs next?** `workflow.py` defines the LangGraph branches. Inside the research branch, `model.py` selects which MCP providers to offer. The tool gate in `policy.py` can skip unavailable providers.
-
-**What happens when a learner fails a quiz?** `workflow.py` coordinates grading and adaptation. `agent.py` schedules targeted review and a retake within the same week and updates the time required. `assessment.py` defines the passing threshold.
-
-**What do the two SQLite files store?** The application database, `runtime/learning-pilot.sqlite3`, stores learner records, approved curricula, and AI usage. The workflow database, `runtime/learning-pilot-workflow.sqlite3`, stores LangGraph checkpoints so a paused request can resume after restart.
-
-**Why are library matching and embeddings in separate files?** `embeddings.py` converts text to vectors. `library.py` applies eligibility rules and ranks plans. A high similarity score cannot override a platform or certification mismatch.
-
-**Where do the timestamps and cost estimates in the UI come from?** `observability.py` records MCP timing, `usage.py` records model usage and estimates cost, and `dist/app.js` formats and displays those values.
