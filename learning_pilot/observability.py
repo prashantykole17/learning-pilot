@@ -88,7 +88,10 @@ class LookupTrace:
         return {**self.data, 'calls': calls}
 
     def call(self, identifier):
-        return self.calls.setdefault(identifier, {'id': identifier, 'status': 'queued', 'latencyMs': None, 'resultCount': None})
+        if identifier not in self.calls:
+            self.calls[identifier] = {'id': identifier, 'status': 'queued', 'observedAt': utc_now(),
+                                      'latencyMs': None, 'resultCount': None}
+        return self.calls[identifier]
 
     def mark_call(self, identifier, status):
         call = self.call(identifier)
@@ -101,13 +104,15 @@ class LookupTrace:
               and identifier not in self.call_ends):
             ended = perf_counter()
             self.call_ends[identifier] = ended
-            call.update(endOffsetMs=round((ended - self.started) * 1000, 1),
+            call.update(endedAt=utc_now(), endOffsetMs=round((ended - self.started) * 1000, 1),
                         latencyMs=round((ended - self.call_starts[identifier]) * 1000, 1))
 
     def collect_item(self, item, identifier, final=False, timed=False):
         provider = self.providers.get(item.get('server_label'))
         if item.get('type') == 'mcp_list_tools' and provider and final:
             provider['discovery'] = 'failed' if item.get('error') else 'ready'
+            if 'discoveryAt' not in provider:
+                provider['discoveryAt'] = utc_now()
             if item.get('error'):
                 provider['error'] = tool_error(item['error'])
             return True
@@ -167,7 +172,7 @@ class LookupTrace:
             self.data['error'] = error or 'The model could not complete the lookup.'
         else:
             status = 'completed' if result_count else 'no_results'
-        self.data.update(status=status, latencyMs=elapsed_ms(self.started), resultCount=result_count,
+        self.data.update(status=status, endedAt=utc_now(), latencyMs=elapsed_ms(self.started), resultCount=result_count,
                          responseId=response.get('id'))
         self.publish()
 
@@ -179,10 +184,12 @@ class McpTrace:
         self.skipped = []
         self.outcome = None
         self.route = []
+        self.route_at = None
 
     def snapshot(self):
         return deepcopy({'lookups': [lookup.snapshot() for lookup in self.lookups], 'outcome': self.outcome,
-                         'skipped': self.skipped, 'route': self.route, 'registryVersion': TOOL_REGISTRY_VERSION})
+                         'skipped': self.skipped, 'route': self.route, 'routeAt': self.route_at,
+                         'registryVersion': TOOL_REGISTRY_VERSION})
 
     def publish(self):
         if self.emit:
@@ -193,6 +200,7 @@ class McpTrace:
             [{'name': provider.title, 'reason': provider.coverage} for provider in search]
             for search in searches
         ]
+        self.route_at = utc_now()
         self.publish()
 
     def start(self, providers, count_results, *, fallback=False):
@@ -203,10 +211,10 @@ class McpTrace:
         return lookup
 
     def skip(self, provider, reason):
-        self.skipped.append({'provider': provider.title, 'reason': reason})
+        self.skipped.append({'provider': provider.title, 'reason': reason, 'at': utc_now()})
         self.publish()
 
     def finish(self, sources):
         live = sum(source['origin'] != 'Curated' for source in sources)
-        self.outcome = {'liveSources': live, 'curatedSources': len(sources) - live}
+        self.outcome = {'liveSources': live, 'curatedSources': len(sources) - live, 'at': utc_now()}
         self.publish()

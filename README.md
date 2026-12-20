@@ -83,6 +83,10 @@ During research, Learning Pilot matches the skill to the coverage of [AWS Knowle
 
 ## Agent design
 
+See [Architecture and component justification](docs/architecture.md) for the system diagram and the trade-offs behind the agent's workflows, tools, and memory stores.
+
+See the [source-code guide](docs/source-code-guide.md) for a file-by-file reference.
+
 The course graph uses LangGraph interrupts for **Approve live research** and **Approve and share plan**. A saved checkpoint allows the same request to resume after a server restart. If the original tab reloads, **Continue paused request** restores its pending brief. The study workflow runs Coach retrieval and answers, uploaded-material course drafting, session tracking, and assessment-driven updates.
 
 ```mermaid
@@ -115,8 +119,6 @@ With OpenAI configured, the learner can approve live research in **AI Research**
 ## Journal implementation checklist
 
 The **Memory** tab in **Agent observability** shows memory events from the current request. Use **AI Research** to see the library lookup skipped, the approval checkpoint paused and resumed, and the new course saved. For a draft eligible for sharing, select **Approve and share plan**, then submit the same skill and goal in **Library First** to see the library hit. The saved study plan keeps the same observability tabs. Complete a study session or take a quiz to see long-term progress and episodic assessment events there.
-
-The separate **Memory demo** walks through sample records, including reopening a LangGraph checkpoint, without API calls.
 
 | Journal | How Learning Pilot applies it | Where to verify |
 | --- | --- | --- |
