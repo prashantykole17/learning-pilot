@@ -10,7 +10,7 @@ TOOL_REGISTRY_VERSION = 'public-readonly-mcp-v2'
 RETRIEVAL_VERSION = 'document-hybrid-v2'
 PROMPT_VERSIONS = {'learning_intent': 'learning-intent-v1',
                    'research': 'research-v3', 'learning_curriculum': 'public-course-v2',
-                   'learning_coach_turn': 'coach-turn-v5', 'learning_material_curriculum': 'document-course-v3'}
+                   'learning_coach_turn': 'coach-turn-v7', 'learning_material_curriculum': 'document-course-v3'}
 MAX_MODEL_REQUESTS = 8
 MAX_REQUEST_CONTEXT_BYTES = 240_000
 MAX_OUTPUT_PER_REQUEST = 16_000
