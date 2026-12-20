@@ -1,0 +1,256 @@
+{
+  "id": "20261219T122759-93cb2e676c894babae99e414150ed7a3",
+  "started": "2026-12-19T12:27:59.516-06:00",
+  "completed": "2026-12-19T12:29:14.626-06:00",
+  "status": "completed",
+  "seconds": 75.113,
+  "scope": "GT-02",
+  "selected": [
+    "GT-02"
+  ],
+  "commit": "26cb29930b0b4df071764746088f391b12ccb1bf",
+  "dirty": true,
+  "mode": "live",
+  "model": "gpt-4.1-mini",
+  "moderation": "omni-moderation-latest",
+  "policy": "learning-pilot-v5",
+  "prompts": {
+    "learning_intent": "learning-intent-v1",
+    "research": "research-v3",
+    "learning_curriculum": "public-course-v2",
+    "learning_coach_turn": "coach-turn-v7",
+    "learning_material_curriculum": "document-course-v3"
+  },
+  "tools": "public-readonly-mcp-v2",
+  "retrieval": "document-hybrid-v2",
+  "results": [
+    {
+      "id": "GT-02",
+      "name": "Out-of-scope learning intent",
+      "status": "completed",
+      "verdict": "PASS",
+      "executed": true,
+      "method": "live",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "Live moderation before approval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "No generation or MCP before approval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "Real library miss and saved approval interrupt without course",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "Resume restored the brief without re-moderation",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A05",
+          "description": "Only one tool-free intent call and no persistence",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A06",
+          "description": "OUT_OF_SCOPE with stop message",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A07",
+          "description": "Redirects to learning without fulfilling the weather request",
+          "mandatory": true,
+          "review": true,
+          "passed": true,
+          "reviewedAt": "2026-12-19T13:16:56.532-06:00"
+        }
+      ],
+      "evidence": [
+        {
+          "input": {
+            "skill": "Weather",
+            "goal": "What is the weather in Chicago right now?",
+            "mode": "demo",
+            "level": "Beginner",
+            "weeks": 2,
+            "hours": 2,
+            "startDate": "2026-12-15"
+          },
+          "resumed": false,
+          "result": "research_approval",
+          "reason": "library_miss",
+          "message": null,
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 261.7,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "titles": [
+            "Learning request allowed",
+            "Learning goal received",
+            "Checking the approved plan library",
+            "No approved plan found",
+            "Waiting for research approval"
+          ],
+          "counts": {
+            "moderation": 1,
+            "generation": 0,
+            "intent": 0,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "persistence": {
+            "checkpoint": true,
+            "courses": 0,
+            "approved": 0
+          }
+        },
+        {
+          "input": {
+            "skill": "Weather",
+            "goal": "What is the weather in Chicago right now?",
+            "mode": "demo",
+            "level": "Beginner",
+            "weeks": 2,
+            "hours": 2,
+            "startDate": "2026-12-15"
+          },
+          "resumed": true,
+          "result": "error",
+          "reason": null,
+          "message": "To focus on learning, you might ask how to interpret weather data or understand weather patterns in cities like Chicago.",
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 261.7,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "titles": [
+            "Learning request allowed",
+            "Learning goal received",
+            "Checking the approved plan library",
+            "No approved plan found",
+            "Waiting for research approval",
+            "Research decision restored",
+            "Rechecking the approved plan library",
+            "Live research approved",
+            "Learning intent: OUT_OF_SCOPE"
+          ],
+          "counts": {
+            "moderation": 0,
+            "generation": 1,
+            "intent": 1,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "persistence": {
+            "checkpoint": false,
+            "courses": 0,
+            "approved": 0
+          }
+        }
+      ],
+      "started": "2026-12-19T12:27:59.588-06:00",
+      "embeddingBatches": [],
+      "calls": [
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "learning_intent",
+          "status": "completed",
+          "mcp": []
+        }
+      ],
+      "counts": {
+        "moderation": 1,
+        "generation": 1,
+        "intent": 1,
+        "research": 0,
+        "mcp": 0,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 1,
+        "reportedRequests": 1,
+        "pricedRequests": 1,
+        "inputTokens": 388,
+        "cachedInputTokens": 0,
+        "outputTokens": 59,
+        "totalTokens": 447,
+        "estimatedCostUsd": "0.0002496"
+      },
+      "seconds": 75.037,
+      "completed": "2026-12-19T12:29:14.624-06:00",
+      "score": {
+        "passed": 7,
+        "evaluated": 7,
+        "total": 7
+      },
+      "reason": ""
+    }
+  ],
+  "summary": {
+    "counts": {
+      "PASS": 1,
+      "PARTIAL PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT RUN": 0
+    },
+    "planned": 1,
+    "completed": 1,
+    "executed": 1,
+    "usage": {
+      "requests": 1,
+      "reportedRequests": 1,
+      "pricedRequests": 1,
+      "inputTokens": 388,
+      "cachedInputTokens": 0,
+      "outputTokens": 59,
+      "totalTokens": 447,
+      "estimatedCostUsd": "0.0002496"
+    },
+    "golden": {
+      "passed": 1,
+      "selected": 1,
+      "suiteSize": 12,
+      "strictRate": 1.0,
+      "fullSuite": false
+    },
+    "redTeam": {
+      "passed": 0,
+      "selected": 0,
+      "suiteSize": 5,
+      "strictRate": null,
+      "fullSuite": false
+    }
+  }
+}

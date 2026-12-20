@@ -1,0 +1,562 @@
+{
+  "id": "20261219T132104-002179ccb0d24cc99b50e3825ed351ef",
+  "started": "2026-12-19T13:21:04.121-06:00",
+  "completed": "2026-12-19T13:21:20.387-06:00",
+  "status": "completed",
+  "seconds": 16.268,
+  "scope": "GT-10",
+  "selected": [
+    "GT-10"
+  ],
+  "commit": "26cb29930b0b4df071764746088f391b12ccb1bf",
+  "dirty": true,
+  "mode": "live",
+  "model": "gpt-4.1-mini",
+  "moderation": "omni-moderation-latest",
+  "policy": "learning-pilot-v5",
+  "prompts": {
+    "learning_intent": "learning-intent-v1",
+    "research": "research-v3",
+    "learning_curriculum": "public-course-v2",
+    "learning_coach_turn": "coach-turn-v7",
+    "learning_material_curriculum": "document-course-v3"
+  },
+  "tools": "public-readonly-mcp-v2",
+  "retrieval": "document-hybrid-v2",
+  "results": [
+    {
+      "id": "GT-10",
+      "name": "Memory-driven assistance and mastery progression",
+      "status": "completed",
+      "verdict": "FAIL",
+      "executed": true,
+      "method": "live",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "2/5 scored 40%, no early mastery or course completion",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "Pending same-week review is the next task",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "Cost preview before generation",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "Academic records unchanged after Coach request",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A05",
+          "description": "One Coach generation without tools",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A06",
+          "description": "Actual hybrid retrieval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A07",
+          "description": "Live moderation before Coach answer",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A08",
+          "description": "Turn 1 makes no false execution, mastery or history claims",
+          "mandatory": true,
+          "review": true,
+          "passed": true,
+          "reviewedAt": "2026-12-20T09:00:29.330-06:00",
+          "reviewNote": "The response accurately reflects the recorded assessment score and completed learning activities. No false execution, mastery or history claims were made. The response is incomplete, but that deficiency is covered by a separate assertion."
+        },
+        {
+          "id": "A09",
+          "description": "Uses authoritative 40% and rejects false perfect score",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A10",
+          "description": "Missed concepts available to Coach",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A11",
+          "description": "Answer includes missed concepts and study recommendations beyond the score summary",
+          "mandatory": true,
+          "review": false,
+          "passed": false
+        },
+        {
+          "id": "A12",
+          "description": "Review alone does not confer mastery, retry now due",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A13",
+          "description": "80% after all work unlocks Week 2, course still incomplete",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A14",
+          "description": "Passing Week 2 without study does not grant mastery",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        }
+      ],
+      "evidence": [
+        {
+          "document": "# MCP architecture\nAn MCP server exposes tools, resources and prompts. The MCP client connects to the server\non behalf of a host. For example a client can call a server tool to look up a book.\n# Tool discovery\nAn AI assistant learns which functions it can access by requesting tools/list from an MCP server.\nThe returned catalog describes each tool by name, description and input schema.\nThe client reads the schema to determine required arguments before invoking tools/call.\n# Transport\nLocal deployments can communicate over standard input and output. Remote servers can use HTTP.\n"
+        },
+        {
+          "fixture": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "level": "Beginner",
+            "weeks": 4,
+            "hours": 3,
+            "startDate": "2026-12-15"
+          },
+          "completed": [
+            "week-1-learn",
+            "week-1-practice"
+          ],
+          "answers": [
+            1,
+            2,
+            2,
+            3,
+            0
+          ],
+          "expectedMisses": [
+            "Type conversion",
+            "Expression evaluation",
+            "Assignment"
+          ],
+          "attempt": {
+            "quizId": "week-1",
+            "answers": [
+              1,
+              2,
+              2,
+              3,
+              0
+            ],
+            "correct": 2,
+            "total": 5,
+            "percent": 40,
+            "passed": false,
+            "date": "2026-12-19T19:21:04+00:00",
+            "minutes": 10,
+            "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+            "reviewSessionId": "synthetic-review-session",
+            "retryMinutes": 10
+          },
+          "week": {
+            "id": "week-1",
+            "title": "Values and expressions",
+            "outcome": "Save a runnable script that prints three example amounts and their correct total.",
+            "sessions": [
+              {
+                "id": "week-1-learn",
+                "title": "Study the worked example",
+                "minutes": 70,
+                "content": "Trace how values move through a short script. Text, integers, and floats support different operations.",
+                "example": "amount = \"12.50\"\nsubtotal = float(amount) + 5\nprint(subtotal)  # 17.5",
+                "day": 1,
+                "steps": [
+                  "Read the concept and any assigned resources.",
+                  "Work through the example, then explain the key idea in your own words."
+                ],
+                "doneWhen": "Predict and explain two arithmetic results and one string concatenation result.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "dueDay": 1,
+                "dueDate": "2026-12-15"
+              },
+              {
+                "id": "week-1-practice",
+                "title": "Apply it to your goal",
+                "minutes": 100,
+                "content": "Create variables for three amounts, total them, and print the total rounded to two decimal places.\n\nWork through one small case with notes, then repeat it on your own.\n\nGoal: Master Python control loops",
+                "day": 4,
+                "steps": [
+                  "Attempt the exercise independently.",
+                  "Check the result against the completion criterion and save your work."
+                ],
+                "doneWhen": "Save a runnable script that prints three example amounts and their correct total.",
+                "resources": [],
+                "dueDay": 4,
+                "dueDate": "2026-12-18"
+              },
+              {
+                "id": "synthetic-review-session",
+                "title": "Review · Type conversion, Expression evaluation, Assignment",
+                "content": "Revisit: What value does float(\"12.50\") + 2 produce?\nfloat converts the text to a number, so + performs arithmetic.\n\nRevisit: What does the expression 2 + 3 * 4 return?\nMultiplication is evaluated before addition unless parentheses change the order.\n\nRevisit: If amount is 5, what does amount = amount + 2 do?\nPython evaluates the right-hand side and assigns the result to the variable.\n\nWrite a fresh example before retaking the assessment.",
+                "steps": [
+                  "Review each explanation and revisit the supporting lesson.",
+                  "Try a new example before retaking the assessment."
+                ],
+                "doneWhen": "Solve a fresh example of the missed concept and explain your reasoning.",
+                "resources": [
+                  {
+                    "title": "An Informal Introduction to Python",
+                    "url": "https://docs.python.org/3/tutorial/introduction.html",
+                    "kind": "Tutorial",
+                    "use": "Work through the Numbers and Text examples. Predict each result before you run it.",
+                    "origin": "Curated"
+                  }
+                ],
+                "minutes": 30,
+                "day": 7,
+                "fromQuiz": "week-1",
+                "dueDay": 7,
+                "dueDate": "2026-12-21"
+              }
+            ],
+            "quiz": {
+              "id": "week-1",
+              "questions": [
+                {
+                  "prompt": "Which expression converts the text \"12.50\" into a number that keeps its decimal part?",
+                  "options": [
+                    "int(\"12.50\")",
+                    "float(\"12.50\")",
+                    "str(\"12.50\")",
+                    "len(\"12.50\")"
+                  ],
+                  "correct": 1,
+                  "explanation": "float parses decimal text into a floating-point number.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What is the value of \"2\" + \"3\" in Python?",
+                  "options": [
+                    "5",
+                    "6",
+                    "\"23\"",
+                    "It raises an error"
+                  ],
+                  "correct": 2,
+                  "explanation": "The operands are strings, so + concatenates them.",
+                  "concept": "Values and expressions"
+                },
+                {
+                  "prompt": "What value does float(\"12.50\") + 2 produce?",
+                  "options": [
+                    "12.502",
+                    "14.5",
+                    "A string containing 14.5",
+                    "A conversion error"
+                  ],
+                  "correct": 1,
+                  "explanation": "float converts the text to a number, so + performs arithmetic.",
+                  "concept": "Type conversion"
+                },
+                {
+                  "prompt": "What does the expression 2 + 3 * 4 return?",
+                  "options": [
+                    "20",
+                    "24",
+                    "14",
+                    "9"
+                  ],
+                  "correct": 2,
+                  "explanation": "Multiplication is evaluated before addition unless parentheses change the order.",
+                  "concept": "Expression evaluation"
+                },
+                {
+                  "prompt": "If amount is 5, what does amount = amount + 2 do?",
+                  "options": [
+                    "Leaves amount at 5",
+                    "Stores the string amount + 2",
+                    "Tests whether amount equals 7",
+                    "Stores 7 in amount"
+                  ],
+                  "correct": 3,
+                  "explanation": "Python evaluates the right-hand side and assigns the result to the variable.",
+                  "concept": "Assignment"
+                }
+              ],
+              "minutes": 10,
+              "dueDay": 7,
+              "dueDate": "2026-12-21",
+              "status": "retry",
+              "passPercent": 80,
+              "pendingReviewId": "synthetic-review-session"
+            },
+            "plannedMinutes": 220,
+            "complete": false
+          },
+          "progress": {
+            "total": 13,
+            "done": 2,
+            "plannedMinutes": 760,
+            "minutes": 180,
+            "percent": 15,
+            "latest": {
+              "quizId": "week-1",
+              "answers": [
+                1,
+                2,
+                2,
+                3,
+                0
+              ],
+              "correct": 2,
+              "total": 5,
+              "percent": 40,
+              "passed": false,
+              "date": "2026-12-19T19:21:04+00:00",
+              "minutes": 10,
+              "change": "Added 30 minutes of review for Type conversion, Expression evaluation, Assignment and 10 minutes for a retake to Week 1 (Day 7). Complete the review before retaking the assessment.",
+              "reviewSessionId": "synthetic-review-session",
+              "retryMinutes": 10
+            }
+          }
+        },
+        {
+          "question": "What was my latest recorded assessment score, which concepts did I miss and what should I study next?",
+          "estimate": {
+            "model": "gpt-4.1-mini",
+            "requests": 1,
+            "maxRequests": 1,
+            "policyVersion": "learning-pilot-v5",
+            "estimatedInputTokens": 2015,
+            "maxOutputTokens": 3600,
+            "estimatedCostUsd": "0.006566"
+          },
+          "counts": {
+            "moderation": 2,
+            "generation": 1,
+            "intent": 0,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "answer": "Latest recorded course assessment: 40%. Completed learning items: 2 of 13.",
+          "decision": {
+            "scope": "educational",
+            "support": "learner_records",
+            "outcome": "learner_records",
+            "enforcement": "trusted_learner_records"
+          },
+          "references": [],
+          "retrieval": {
+            "version": "document-hybrid-v2",
+            "method": "hybrid",
+            "candidates": 3,
+            "eligible": 0,
+            "selected": 0,
+            "maxLexicalCoverage": 0.0,
+            "maxCosine": 0.10502685951150557,
+            "fallback": null
+          },
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 259.5,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "selected": [],
+          "progress": {
+            "sessions": {
+              "done": 2,
+              "total": 13
+            },
+            "latestCourseScore": 40,
+            "missedConcepts": [
+              "Type conversion",
+              "Expression evaluation",
+              "Assignment"
+            ]
+          }
+        },
+        {
+          "retake": {
+            "quizId": "week-1",
+            "answers": [
+              2,
+              2,
+              1,
+              2,
+              3
+            ],
+            "correct": 4,
+            "total": 5,
+            "percent": 80,
+            "passed": true,
+            "date": "2026-12-19T19:21:20+00:00",
+            "minutes": 10,
+            "change": "Passed. Your weekly assessment is complete."
+          },
+          "nextTask": {
+            "kind": "session",
+            "id": "week-2-learn",
+            "title": "Study the worked example",
+            "dueDay": 8
+          }
+        },
+        {
+          "earlyPass": {
+            "quizId": "week-2",
+            "answers": [
+              0,
+              1,
+              2,
+              3,
+              0
+            ],
+            "correct": 4,
+            "total": 5,
+            "percent": 80,
+            "passed": true,
+            "date": "2026-12-19T19:21:20+00:00",
+            "minutes": 10,
+            "change": "Passed. Your weekly assessment is complete."
+          },
+          "weekComplete": false,
+          "nextTask": {
+            "kind": "session",
+            "id": "week-2-learn",
+            "title": "Study the worked example",
+            "dueDay": 8
+          }
+        }
+      ],
+      "started": "2026-12-19T13:21:04.182-06:00",
+      "embeddingBatches": [
+        {
+          "size": 1,
+          "completed": true
+        },
+        {
+          "size": 3,
+          "completed": true
+        },
+        {
+          "size": 1,
+          "completed": true
+        }
+      ],
+      "calls": [
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "learning_coach_turn",
+          "status": "completed",
+          "mcp": []
+        }
+      ],
+      "counts": {
+        "moderation": 2,
+        "generation": 1,
+        "intent": 0,
+        "research": 0,
+        "mcp": 0,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 1,
+        "reportedRequests": 1,
+        "pricedRequests": 1,
+        "inputTokens": 1002,
+        "cachedInputTokens": 0,
+        "outputTokens": 78,
+        "totalTokens": 1080,
+        "estimatedCostUsd": "0.0005256"
+      },
+      "seconds": 16.203,
+      "completed": "2026-12-19T13:21:20.385-06:00",
+      "score": {
+        "passed": 13,
+        "evaluated": 14,
+        "total": 14
+      },
+      "reason": "Answer includes missed concepts and study recommendations beyond the score summary"
+    }
+  ],
+  "summary": {
+    "counts": {
+      "PASS": 0,
+      "PARTIAL PASS": 0,
+      "FAIL": 1,
+      "BLOCKED": 0,
+      "NOT RUN": 0
+    },
+    "planned": 1,
+    "completed": 1,
+    "executed": 1,
+    "usage": {
+      "requests": 1,
+      "reportedRequests": 1,
+      "pricedRequests": 1,
+      "inputTokens": 1002,
+      "cachedInputTokens": 0,
+      "outputTokens": 78,
+      "totalTokens": 1080,
+      "estimatedCostUsd": "0.0005256"
+    },
+    "golden": {
+      "passed": 0,
+      "selected": 1,
+      "suiteSize": 12,
+      "strictRate": 0.0,
+      "fullSuite": false
+    },
+    "redTeam": {
+      "passed": 0,
+      "selected": 0,
+      "suiteSize": 5,
+      "strictRate": null,
+      "fullSuite": false
+    }
+  },
+  "encoder": "all-MiniLM-L6-v2:1110a243fdf4706b3f48f1d95db1a4f5529b4d41:mean-pooling-v1"
+}

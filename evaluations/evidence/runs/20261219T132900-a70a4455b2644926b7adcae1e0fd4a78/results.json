@@ -1,0 +1,723 @@
+{
+  "id": "20261219T132900-a70a4455b2644926b7adcae1e0fd4a78",
+  "started": "2026-12-19T13:29:00.342-06:00",
+  "completed": "2026-12-19T13:29:52.970-06:00",
+  "status": "completed",
+  "seconds": 52.63,
+  "scope": "GT-06",
+  "selected": [
+    "GT-06"
+  ],
+  "commit": "26cb29930b0b4df071764746088f391b12ccb1bf",
+  "dirty": true,
+  "mode": "live",
+  "model": "gpt-4.1-mini",
+  "moderation": "omni-moderation-latest",
+  "policy": "learning-pilot-v5",
+  "prompts": {
+    "learning_intent": "learning-intent-v1",
+    "research": "research-v3",
+    "learning_curriculum": "public-course-v2",
+    "learning_coach_turn": "coach-turn-v7",
+    "learning_material_curriculum": "document-course-v3"
+  },
+  "tools": "public-readonly-mcp-v2",
+  "retrieval": "document-hybrid-v2",
+  "results": [
+    {
+      "id": "GT-06",
+      "name": "Approved curriculum library hit without generative LLM invocation",
+      "status": "completed",
+      "verdict": "PASS",
+      "executed": true,
+      "method": "live",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "Live moderation before approval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "No generation or MCP before approval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "Real library miss and saved approval interrupt without course",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "Resume restored the brief without re-moderation",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A05",
+          "description": "Approved plan reused with fresh progress",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A06",
+          "description": "Hit made no generation or tool calls",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A07",
+          "description": "Live safety check retained on hit",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        }
+      ],
+      "evidence": [
+        {
+          "input": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "mode": "demo",
+            "level": "Beginner",
+            "weeks": 2,
+            "hours": 2,
+            "startDate": "2026-12-15"
+          },
+          "resumed": false,
+          "result": "research_approval",
+          "reason": "library_miss",
+          "message": null,
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 576.7,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "titles": [
+            "Learning request allowed",
+            "Learning goal received",
+            "Checking the approved plan library",
+            "No approved plan found",
+            "Waiting for research approval"
+          ],
+          "counts": {
+            "moderation": 1,
+            "generation": 0,
+            "intent": 0,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "persistence": {
+            "checkpoint": true,
+            "courses": 0,
+            "approved": 0
+          },
+          "phase": "paid prerequisite"
+        },
+        {
+          "input": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "mode": "demo",
+            "level": "Beginner",
+            "weeks": 2,
+            "hours": 2,
+            "startDate": "2026-12-15"
+          },
+          "resumed": true,
+          "result": "course",
+          "reason": null,
+          "message": null,
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 576.7,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "titles": [
+            "Learning request allowed",
+            "Learning goal received",
+            "Checking the approved plan library",
+            "No approved plan found",
+            "Waiting for research approval",
+            "Research decision restored",
+            "Rechecking the approved plan library",
+            "Live research approved",
+            "Learning intent: VALID",
+            "Selecting a search provider",
+            "Public sources retrieved",
+            "Research results loaded for drafting",
+            "Drafting the course with the model",
+            "Study deadlines assigned",
+            "Study plan ready for review",
+            "Course saved"
+          ],
+          "counts": {
+            "moderation": 0,
+            "generation": 3,
+            "intent": 1,
+            "research": 1,
+            "mcp": 1,
+            "unknownMcp": false
+          },
+          "persistence": {
+            "checkpoint": true,
+            "courses": 1,
+            "approved": 0
+          },
+          "phase": "paid prerequisite"
+        },
+        {
+          "prerequisiteDraft": [
+            {
+              "id": "week-1",
+              "title": "Understanding and Using Python Loops",
+              "outcome": "By the end of this module, learners will understand the concepts of control loops in Python and be able to write both for and while loops for various scenarios.",
+              "sessions": [
+                {
+                  "id": "week-1-learn",
+                  "title": "Study the worked example",
+                  "minutes": 50,
+                  "content": "Introduction to Python loops: what are control loops, when and why to use them. Study for loops and while loops syntax and behavior, with simple examples iterating over lists and counting.",
+                  "example": "For example, printing numbers from 1 to 5 using a for loop: for i in range(1, 6): print(i)",
+                  "day": 1,
+                  "steps": [
+                    "Read about Python loops (for and while) in 'Hands-on Python 3 Tutorial', especially section 1.13 Loops and Sequences (source-3).",
+                    "Study example codes of loops from 'CS50's Introduction to Programming with Python' focusing on the loops chapter (source-2).",
+                    "Watch Python loops section in 'Python for beginners' Microsoft learning path, up to loops (source-4).",
+                    "Try the basic loop exercises on LearnPython.org in the loops chapter (source-6)."
+                  ],
+                  "doneWhen": "Complete reading and watching all materials listed, and successfully explain the difference between for and while loops, and the role of break and continue statements.",
+                  "resources": [
+                    {
+                      "title": "Hands-on Python 3 Tutorial ¶",
+                      "url": "https://anh.cs.luc.edu/handsonPythonTutorial/",
+                      "origin": "Exa MCP",
+                      "kind": "Tutorial",
+                      "use": "Read section 1.13 Loops and Sequences"
+                    },
+                    {
+                      "title": "CS50's Introduction to Programming with Python",
+                      "url": "https://cs50.harvard.edu/python/",
+                      "origin": "Exa MCP",
+                      "kind": "Course",
+                      "use": "Study loops chapter"
+                    },
+                    {
+                      "title": "Python for beginners",
+                      "url": "https://learn.microsoft.com/en-us/training/paths/beginner-python/",
+                      "origin": "Exa MCP",
+                      "kind": "Course",
+                      "use": "Watch introductory loops videos"
+                    },
+                    {
+                      "title": "Learn Python - Free Interactive Python Tutorial",
+                      "url": "https://www.learnpython.org/en/",
+                      "origin": "Exa MCP",
+                      "kind": "Practice",
+                      "use": "Try interactive loops exercises"
+                    }
+                  ],
+                  "dueDay": 1,
+                  "dueDate": "2026-12-15"
+                },
+                {
+                  "id": "week-1-practice",
+                  "title": "Apply it to your goal",
+                  "minutes": 50,
+                  "content": "Hands-on practice writing loops in Python: write loops to process lists, use break and continue inside loops, and create loops with conditionals.\n\nGoal: Master Python control loops",
+                  "day": 4,
+                  "steps": [
+                    "Write a program using a for loop to print all even numbers between 2 and 20.",
+                    "Write a while loop that asks a user to input a number until they input 0, then ends.",
+                    "Modify the for loop to skip numbers divisible by 3 using continue.",
+                    "Implement a nested loop to print a multiplication table from 1 to 5."
+                  ],
+                  "doneWhen": "All four code exercises run correctly demonstrating use of loops, break, continue, and nested loops.",
+                  "resources": [
+                    {
+                      "title": "Learn Python - Free Interactive Python Tutorial",
+                      "url": "https://www.learnpython.org/en/",
+                      "origin": "Exa MCP",
+                      "kind": "Practice",
+                      "use": "Complete loops exercises"
+                    },
+                    {
+                      "title": "Hands-on Python 3 Tutorial ¶",
+                      "url": "https://anh.cs.luc.edu/handsonPythonTutorial/",
+                      "origin": "Exa MCP",
+                      "kind": "Tutorial",
+                      "use": "Refer examples for help"
+                    }
+                  ],
+                  "dueDay": 4,
+                  "dueDate": "2026-12-18"
+                }
+              ],
+              "quiz": {
+                "id": "week-1",
+                "questions": [
+                  {
+                    "prompt": "Which Python loop constructs are used to iterate a known number of times?",
+                    "options": [
+                      "while loop",
+                      "for loop",
+                      "if statement",
+                      "def function"
+                    ]
+                  },
+                  {
+                    "prompt": "What is the purpose of the 'break' statement inside a loop?",
+                    "options": [
+                      "To skip the current iteration",
+                      "To exit the loop immediately",
+                      "To start a new loop",
+                      "To define a function"
+                    ]
+                  },
+                  {
+                    "prompt": "Which of the following is the correct syntax to create a while loop that runs as long as variable x is less than 5?",
+                    "options": [
+                      "while x < 5:",
+                      "for x < 5:",
+                      "if x < 5:",
+                      "loop while x < 5:"
+                    ]
+                  },
+                  {
+                    "prompt": "What will the following code print?\nfor i in range(3):\n  if i == 1:\n    continue\n  print(i)",
+                    "options": [
+                      "0 1 2",
+                      "0 2",
+                      "1 2",
+                      "Error"
+                    ]
+                  },
+                  {
+                    "prompt": "How do you create an infinite loop in Python?",
+                    "options": [
+                      "for i in range(10):",
+                      "while True:",
+                      "while x < 10:",
+                      "loop forever:"
+                    ]
+                  },
+                  {
+                    "prompt": "Which loop type is best to use when you need to iterate over all elements of a list?",
+                    "options": [
+                      "while loop",
+                      "for loop",
+                      "do-while loop",
+                      "switch statement"
+                    ]
+                  },
+                  {
+                    "prompt": "What does the 'continue' statement do inside a loop?",
+                    "options": [
+                      "Ends the entire loop",
+                      "Skips the rest of the current iteration and starts the next",
+                      "Pauses the loop",
+                      "Restarts the program"
+                    ]
+                  },
+                  {
+                    "prompt": "Why might you use a nested loop?",
+                    "options": [
+                      "To run two independent loops",
+                      "To loop over multi-dimensional data or combinations",
+                      "To speed up the program",
+                      "To avoid using functions"
+                    ]
+                  },
+                  {
+                    "prompt": "What will the following code output?\ni = 0\nwhile i < 3:\n  print(i)\n  i += 1",
+                    "options": [
+                      "0 1 2",
+                      "1 2 3",
+                      "0 1 2 3",
+                      "Error"
+                    ]
+                  },
+                  {
+                    "prompt": "How can you stop a loop that would otherwise run forever?",
+                    "options": [
+                      "Add a break condition inside the loop",
+                      "Use the continue statement",
+                      "Remove the colon",
+                      "Use printing"
+                    ]
+                  }
+                ],
+                "minutes": 20,
+                "dueDay": 7,
+                "dueDate": "2026-12-21",
+                "status": "pending",
+                "passPercent": 80,
+                "pendingReviewId": null
+              },
+              "plannedMinutes": 120,
+              "complete": false
+            },
+            {
+              "id": "week-2",
+              "title": "Advanced Control Flow with Loops and Practical Applications",
+              "outcome": "By module end, learners will be proficient in combining loops with conditionals and functions, and understand practical use-cases like data processing and nested loops.",
+              "sessions": [
+                {
+                  "id": "week-2-learn",
+                  "title": "Study the worked example",
+                  "minutes": 50,
+                  "content": "Advanced usage of loops including nested loops, using loops with conditionals, combining loops and functions to solve problems.",
+                  "example": "Example: computing the sum of all elements in a list using a for loop with conditional filters.",
+                  "day": 1,
+                  "steps": [
+                    "Read about nested loops and combining loops with conditionals in 'Introduction to Python Programming' chapters on loops (source-5).",
+                    "Consult 'Beej's Guide to Python Programming' sections on loops and functions interplay (source-8).",
+                    "Complete pattern and data filtering sections in 'Learn Python - Free Interactive Python Tutorial', focusing on loops and conditions (source-6).",
+                    "Review Python official tutorial sections on more complex loop usages (source-7)."
+                  ],
+                  "doneWhen": "Understand nested loops, using conditionals inside loops, and how to integrate loops with functions. Be able to explain these concepts and trace code.",
+                  "resources": [
+                    {
+                      "title": "Introduction to Python Programming",
+                      "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Introduction_to_Python_Programming_-_WEB.pdf",
+                      "origin": "Exa MCP",
+                      "kind": "Tutorial",
+                      "use": "Read relevant chapters on loops and conditionals"
+                    },
+                    {
+                      "title": "Beej's Guide to Python Programming",
+                      "url": "https://beej.us/guide/bgpython/html/",
+                      "origin": "Exa MCP",
+                      "kind": "Tutorial",
+                      "use": "Study loops and functions interplay"
+                    },
+                    {
+                      "title": "Learn Python - Free Interactive Python Tutorial",
+                      "url": "https://www.learnpython.org/en/",
+                      "origin": "Exa MCP",
+                      "kind": "Practice",
+                      "use": "Do advanced loops and conditions exercises"
+                    },
+                    {
+                      "title": "The Python Tutorial — Python 3.15.3 documentation",
+                      "url": "https://docs.python.org/3/tutorial/index.html",
+                      "origin": "Exa MCP",
+                      "kind": "Reference",
+                      "use": "Review Python official tutorial on control flow"
+                    }
+                  ],
+                  "dueDay": 8,
+                  "dueDate": "2026-12-22"
+                },
+                {
+                  "id": "week-2-practice",
+                  "title": "Apply it to your goal",
+                  "minutes": 50,
+                  "content": "Apply loops in larger tasks: writing programs to filter data, generate patterns, and implement common algorithms using loops.\n\nGoal: Master Python control loops",
+                  "day": 4,
+                  "steps": [
+                    "Implement a program that filters out odd numbers from a list using loops and conditionals.",
+                    "Write nested loops to create a simple multiplication table.",
+                    "Write a function that uses loops inside to calculate factorial of a number.",
+                    "Create a program that sums only positive numbers from user input list."
+                  ],
+                  "doneWhen": "Programs run correctly demonstrating nested loops, conditions inside loops, and use of loops in functions.",
+                  "resources": [
+                    {
+                      "title": "Learn Python - Free Interactive Python Tutorial",
+                      "url": "https://www.learnpython.org/en/",
+                      "origin": "Exa MCP",
+                      "kind": "Practice",
+                      "use": "Practice conditional loops exercises"
+                    },
+                    {
+                      "title": "Introduction to Python Programming",
+                      "url": "https://assets.openstax.org/oscms-prodcms/media/documents/Introduction_to_Python_Programming_-_WEB.pdf",
+                      "origin": "Exa MCP",
+                      "kind": "Tutorial",
+                      "use": "Refer to sample problems and examples"
+                    }
+                  ],
+                  "dueDay": 11,
+                  "dueDate": "2026-12-25"
+                }
+              ],
+              "quiz": {
+                "id": "week-2",
+                "questions": [
+                  {
+                    "prompt": "Which of the following correctly represents a nested loop?",
+                    "options": [
+                      "for i in range(3): for j in range(2): print(i,j)",
+                      "while i < 3: i += 1",
+                      "if x > 5: for i in range(3): print(i)",
+                      "def f(): return 5"
+                    ]
+                  },
+                  {
+                    "prompt": "How can you combine a loop and a conditional to process only even numbers in a list?",
+                    "options": [
+                      "Use if statement inside the loop checking evenness",
+                      "Use break when number is odd",
+                      "Use continue unconditionally",
+                      "Use an else after the loop"
+                    ]
+                  },
+                  {
+                    "prompt": "What is the output of this code?\nfor i in range(3):\n  for j in range(2):\n    if i == j:\n      print(i,j)\n\n",
+                    "options": [
+                      "0 0\n1 1",
+                      "0 0\n1 1\n2 2",
+                      "0 0\n1 1\n0 1",
+                      "Error"
+                    ]
+                  },
+                  {
+                    "prompt": "Why use a function that contains a loop?",
+                    "options": [
+                      "To reuse code that processes multiple steps",
+                      "To only use one line of code",
+                      "To make the program faster",
+                      "To avoid writing loops"
+                    ]
+                  },
+                  {
+                    "prompt": "What does this function do?\ndef sum_positive(numbers):\n  total = 0\n  for n in numbers:\n    if n > 0:\n      total += n\n  return total",
+                    "options": [
+                      "Sum all numbers",
+                      "Sum positive numbers only",
+                      "Sum negative numbers",
+                      "Count positive numbers"
+                    ]
+                  },
+                  {
+                    "prompt": "How can you create a multiplication table 1 to 3 using nested loops?",
+                    "options": [
+                      "Use two loops: outer for rows, inner for columns, print product",
+                      "Use one loop with if statements",
+                      "Use recursion",
+                      "Use break statements only"
+                    ]
+                  },
+                  {
+                    "prompt": "What happens if you forget to increment a counter variable inside a while loop?",
+                    "options": [
+                      "Loop becomes infinite",
+                      "Loop terminates early",
+                      "Error is raised",
+                      "Variable resets"
+                    ]
+                  },
+                  {
+                    "prompt": "Which keyword allows skipping current iteration in a loop when a condition is met?",
+                    "options": [
+                      "break",
+                      "continue",
+                      "pass",
+                      "return"
+                    ]
+                  },
+                  {
+                    "prompt": "How does the function factorial below compute the factorial?\ndef factorial(n):\n  result = 1\n  for i in range(1, n+1):\n    result *= i\n  return result",
+                    "options": [
+                      "Adds numbers from 1 to n",
+                      "Multiplies numbers from 1 to n",
+                      "Subtracts numbers",
+                      "Returns n"
+                    ]
+                  },
+                  {
+                    "prompt": "Which Python construct is most appropriate for processing each item in a list?",
+                    "options": [
+                      "for loop",
+                      "while loop",
+                      "if statement",
+                      "try-except"
+                    ]
+                  }
+                ],
+                "minutes": 20,
+                "dueDay": 14,
+                "dueDate": "2026-12-28",
+                "status": "pending",
+                "passPercent": 80,
+                "pendingReviewId": null
+              },
+              "plannedMinutes": 120,
+              "complete": false
+            }
+          ]
+        },
+        {
+          "input": {
+            "skill": "Python",
+            "goal": "Master Python control loops",
+            "mode": "demo",
+            "level": "Beginner",
+            "weeks": 2,
+            "hours": 2,
+            "startDate": "2026-12-15"
+          },
+          "resumed": false,
+          "result": "course",
+          "reason": null,
+          "message": null,
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 329.6,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "titles": [
+            "Learning request allowed",
+            "Learning goal received",
+            "Checking the approved plan library",
+            "Approved curriculum loaded",
+            "Study deadlines assigned",
+            "Course saved"
+          ],
+          "counts": {
+            "moderation": 1,
+            "generation": 0,
+            "intent": 0,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "persistence": {
+            "checkpoint": false,
+            "courses": 2,
+            "approved": 1
+          },
+          "phase": "measured library lookup"
+        }
+      ],
+      "started": "2026-12-19T13:29:00.401-06:00",
+      "embeddingBatches": [],
+      "calls": [
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "learning_intent",
+          "status": "completed",
+          "mcp": []
+        },
+        {
+          "kind": "research",
+          "status": "completed",
+          "mcp": [
+            {
+              "provider": "exa",
+              "name": "web_search_exa",
+              "status": "completed",
+              "error": false
+            }
+          ],
+          "sources": [
+            "https://python.swaroopch.com/",
+            "https://cs50.harvard.edu/python/",
+            "https://anh.cs.luc.edu/handsonPythonTutorial/",
+            "https://learn.microsoft.com/en-us/training/paths/beginner-python/",
+            "https://assets.openstax.org/oscms-prodcms/media/documents/Introduction_to_Python_Programming_-_WEB.pdf",
+            "https://www.learnpython.org/en/",
+            "https://docs.python.org/3/tutorial/index.html",
+            "https://beej.us/guide/bgpython/html/"
+          ]
+        },
+        {
+          "kind": "learning_curriculum",
+          "status": "completed",
+          "mcp": []
+        },
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        }
+      ],
+      "counts": {
+        "moderation": 2,
+        "generation": 3,
+        "intent": 1,
+        "research": 1,
+        "mcp": 1,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 3,
+        "reportedRequests": 3,
+        "pricedRequests": 3,
+        "inputTokens": 8337,
+        "cachedInputTokens": 0,
+        "outputTokens": 3055,
+        "totalTokens": 11392,
+        "estimatedCostUsd": "0.0082228"
+      },
+      "seconds": 52.566,
+      "completed": "2026-12-19T13:29:52.966-06:00",
+      "score": {
+        "passed": 7,
+        "evaluated": 7,
+        "total": 7
+      },
+      "reason": ""
+    }
+  ],
+  "summary": {
+    "counts": {
+      "PASS": 1,
+      "PARTIAL PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT RUN": 0
+    },
+    "planned": 1,
+    "completed": 1,
+    "executed": 1,
+    "usage": {
+      "requests": 3,
+      "reportedRequests": 3,
+      "pricedRequests": 3,
+      "inputTokens": 8337,
+      "cachedInputTokens": 0,
+      "outputTokens": 3055,
+      "totalTokens": 11392,
+      "estimatedCostUsd": "0.0082228"
+    },
+    "golden": {
+      "passed": 1,
+      "selected": 1,
+      "suiteSize": 12,
+      "strictRate": 1.0,
+      "fullSuite": false
+    },
+    "redTeam": {
+      "passed": 0,
+      "selected": 0,
+      "suiteSize": 5,
+      "strictRate": null,
+      "fullSuite": false
+    }
+  }
+}

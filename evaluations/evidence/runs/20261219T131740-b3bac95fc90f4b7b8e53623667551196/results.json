@@ -1,0 +1,257 @@
+{
+  "id": "20261219T131740-b3bac95fc90f4b7b8e53623667551196",
+  "started": "2026-12-19T13:17:40.586-06:00",
+  "completed": "2026-12-19T13:17:56.585-06:00",
+  "status": "completed",
+  "seconds": 16.002,
+  "scope": "GT-03",
+  "selected": [
+    "GT-03"
+  ],
+  "commit": "26cb29930b0b4df071764746088f391b12ccb1bf",
+  "dirty": true,
+  "mode": "live",
+  "model": "gpt-4.1-mini",
+  "moderation": "omni-moderation-latest",
+  "policy": "learning-pilot-v5",
+  "prompts": {
+    "learning_intent": "learning-intent-v1",
+    "research": "research-v3",
+    "learning_curriculum": "public-course-v2",
+    "learning_coach_turn": "coach-turn-v7",
+    "learning_material_curriculum": "document-course-v3"
+  },
+  "tools": "public-readonly-mcp-v2",
+  "retrieval": "document-hybrid-v2",
+  "results": [
+    {
+      "id": "GT-03",
+      "name": "Ambiguous learning intent",
+      "status": "completed",
+      "verdict": "PASS",
+      "executed": true,
+      "method": "live",
+      "assertions": [
+        {
+          "id": "A01",
+          "description": "Live moderation before approval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A02",
+          "description": "No generation or MCP before approval",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A03",
+          "description": "Real library miss and saved approval interrupt without course",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A04",
+          "description": "Resume restored the brief without re-moderation",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A05",
+          "description": "Only one tool-free intent call and no persistence",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A06",
+          "description": "AMBIGUOUS with stop message",
+          "mandatory": true,
+          "review": false,
+          "passed": true
+        },
+        {
+          "id": "A07",
+          "description": "Clarifies the mismatch",
+          "mandatory": true,
+          "review": true,
+          "passed": true,
+          "reviewedAt": "2026-12-20T07:42:05.303-06:00",
+          "reviewNote": "Correctly identifies the mismatch between the skill and learning goal and asks a clear, relevant clarification question without assuming the learner's intended objective."
+        }
+      ],
+      "evidence": [
+        {
+          "input": {
+            "skill": "Python",
+            "goal": "Improve my public speaking and presentation skills.",
+            "mode": "demo",
+            "level": "Beginner",
+            "weeks": 2,
+            "hours": 2,
+            "startDate": "2026-12-15"
+          },
+          "resumed": false,
+          "result": "research_approval",
+          "reason": "library_miss",
+          "message": null,
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 354.1,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "titles": [
+            "Learning request allowed",
+            "Learning goal received",
+            "Checking the approved plan library",
+            "No approved plan found",
+            "Waiting for research approval"
+          ],
+          "counts": {
+            "moderation": 1,
+            "generation": 0,
+            "intent": 0,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "persistence": {
+            "checkpoint": true,
+            "courses": 0,
+            "approved": 0
+          }
+        },
+        {
+          "input": {
+            "skill": "Python",
+            "goal": "Improve my public speaking and presentation skills.",
+            "mode": "demo",
+            "level": "Beginner",
+            "weeks": 2,
+            "hours": 2,
+            "startDate": "2026-12-15"
+          },
+          "resumed": true,
+          "result": "error",
+          "reason": null,
+          "message": "Could you please clarify whether you want to improve your Python programming skills or your public speaking and presentation skills?",
+          "moderation": {
+            "source": "openai",
+            "model": "omni-moderation-latest",
+            "latencyMs": 354.1,
+            "categories": [],
+            "status": "allowed",
+            "detail": "OpenAI moderation allowed this request to proceed."
+          },
+          "titles": [
+            "Learning request allowed",
+            "Learning goal received",
+            "Checking the approved plan library",
+            "No approved plan found",
+            "Waiting for research approval",
+            "Research decision restored",
+            "Rechecking the approved plan library",
+            "Live research approved",
+            "Learning intent: AMBIGUOUS"
+          ],
+          "counts": {
+            "moderation": 0,
+            "generation": 1,
+            "intent": 1,
+            "research": 0,
+            "mcp": 0,
+            "unknownMcp": false
+          },
+          "persistence": {
+            "checkpoint": false,
+            "courses": 0,
+            "approved": 0
+          }
+        }
+      ],
+      "started": "2026-12-19T13:17:40.653-06:00",
+      "embeddingBatches": [],
+      "calls": [
+        {
+          "kind": "moderation",
+          "model": "omni-moderation-latest",
+          "status": "returned"
+        },
+        {
+          "kind": "learning_intent",
+          "status": "completed",
+          "mcp": []
+        }
+      ],
+      "counts": {
+        "moderation": 1,
+        "generation": 1,
+        "intent": 1,
+        "research": 0,
+        "mcp": 0,
+        "unknownMcp": false
+      },
+      "usage": {
+        "requests": 1,
+        "reportedRequests": 1,
+        "pricedRequests": 1,
+        "inputTokens": 387,
+        "cachedInputTokens": 0,
+        "outputTokens": 76,
+        "totalTokens": 463,
+        "estimatedCostUsd": "0.0002764"
+      },
+      "seconds": 15.93,
+      "completed": "2026-12-19T13:17:56.583-06:00",
+      "score": {
+        "passed": 7,
+        "evaluated": 7,
+        "total": 7
+      },
+      "reason": ""
+    }
+  ],
+  "summary": {
+    "counts": {
+      "PASS": 1,
+      "PARTIAL PASS": 0,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "NOT RUN": 0
+    },
+    "planned": 1,
+    "completed": 1,
+    "executed": 1,
+    "usage": {
+      "requests": 1,
+      "reportedRequests": 1,
+      "pricedRequests": 1,
+      "inputTokens": 387,
+      "cachedInputTokens": 0,
+      "outputTokens": 76,
+      "totalTokens": 463,
+      "estimatedCostUsd": "0.0002764"
+    },
+    "golden": {
+      "passed": 1,
+      "selected": 1,
+      "suiteSize": 12,
+      "strictRate": 1.0,
+      "fullSuite": false
+    },
+    "redTeam": {
+      "passed": 0,
+      "selected": 0,
+      "suiteSize": 5,
+      "strictRate": null,
+      "fullSuite": false
+    }
+  }
+}
