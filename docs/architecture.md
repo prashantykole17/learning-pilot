@@ -1,4 +1,4 @@
-# Learning Pilot architecture and component justification
+# Learning Pilot architecture
 
 Learning Pilot turns a skill, goal, experience level, and time budget into a dated course. The browser UI collects the brief, presents sources, and gives the learner a place to approve work and track progress. A one-off course generator would leave the learner to manage study sessions and follow up on quiz results separately.
 
