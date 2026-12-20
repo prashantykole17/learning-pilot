@@ -23,6 +23,15 @@ flowchart TD
     SHARE --> ASSESS
     ROUTE <-->|Store and resume| STORAGE["SQLite data and LangGraph checkpoints"]
     ROUTE -->|Stream events| TRACE["Agent Observability"]
+
+    subgraph EVALUATION["Evaluation workflow"]
+        DASH["Evaluations dashboard"] --> RUNNER["Shared evaluation runner"]
+        CLI["Evaluation CLI"] --> RUNNER
+        RUNNER -->|Exercise workflows| ISOLATED["Isolated agent and temporary SQLite databases"]
+        RUNNER -->|Save results| EVIDENCE["JSON results and Markdown reports"]
+        EVIDENCE -->|Show results and history| DASH
+    end
+    UI --> DASH
 ```
 
 ## Agentic AI concepts
@@ -109,3 +118,9 @@ flowchart TB
 **Assessment-driven adaptation.** Python applies a fixed passing rule, schedules targeted review and a retake in the same week after failure, and updates the required time. A static plan would leave identified gaps unaddressed. [Grading and adaptation](../learning_pilot/workflow.py)
 
 **Observability and usage ledger.** Timestamped activity, memory events, MCP timing, and moderation decisions explain the agent's path. SQLite retains reported usage and estimated cost by feature and profile. A final success message would hide delays, fallbacks, and recorded usage from failed requests. [MCP traces](../learning_pilot/observability.py), [usage metering](../learning_pilot/usage.py)
+
+## Evaluation workflow
+
+**Shared runner and isolated test data.** The dashboard and CLI use the same runner and scoring logic. Deterministic cases run offline, and live runs require operator approval. Each case exercises the application through an isolated agent with temporary course and checkpoint databases. Using the learner's database for evaluations would mix test progress and curricula with real study records. [Runner](../evaluations/engine.py), [test isolation](../evaluations/sandbox.py)
+
+**Evidence and human review.** The runner saves JSON results and Markdown reports under `runtime/evaluations/runs`. The dashboard shows case outcomes, assertion evidence, and run history, and lets reviewers record decisions on pending human criteria. Per-case evidence makes it possible to investigate failures that an aggregate score would hide. [Dashboard](../evaluations/dashboard.py), [reporting](../evaluations/reporting.py)
