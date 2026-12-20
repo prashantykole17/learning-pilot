@@ -25,6 +25,19 @@ flowchart TD
     ROUTE -->|Stream events| TRACE["Agent Observability"]
 ```
 
+## Agentic AI concepts
+
+| Concept | How Learning Pilot uses it |
+| --- | --- |
+| **Goal-driven planning** | Turns a skill, learning goal, experience level, and available study time into a day-by-day plan. |
+| **Workflow routing** | Uses LangGraph to route requests through Library First, AI Research, or AI Coach and to pause and resume at approval steps. |
+| **Tool use and selection** | Selects public MCP tools based on the requested skill, such as AWS Knowledge for AWS documentation or Exa for broader search. |
+| **Retrieval-augmented generation (RAG)** | Uses retrieved public sources to draft courses and selected passages from uploaded documents to ground AI Coach responses. |
+| **Agent memory** | Holds the current goal in short-term memory, approved curricula in semantic memory, quiz attempts in episodic memory, and learner progress in long-term memory. LangGraph checkpoints serve as an external scratchpad for paused workflows. |
+| **Human-in-the-loop** | Asks the learner to approve live research, confirm the AI Coach cost estimate, and review eligible drafts before sharing them. |
+| **Assessment-driven adaptation** | Uses missed quiz concepts to add targeted review and retake time within the same week. |
+| **Guardrails and observability** | Runs safety checks and displays timestamped activity, memory events, MCP latency, moderation decisions, token usage, and estimated cost. |
+
 ## Workflow and approvals
 
 **LangGraph and routing.** One Python agent directs requests through Library First, AI Research, or AI Coach. A library match supplies reusable lessons and quizzes. A miss can lead to approved live research when AI is configured. A linear model call would lose the local reuse path and the ability to resume a specific approval step. [Workflow implementation](../learning_pilot/workflow.py)
@@ -50,6 +63,42 @@ flowchart TD
 **OpenAI Responses API.** The API supports public MCP research and drafts lessons and quizzes from a bounded source pool. Python validates the structured output and resolves source IDs to links. Static templates would lose goal-specific explanations, while free-text output would make answer keys and resource links harder to verify. Batching long drafts keeps individual requests bounded. [Model requests and validation](../learning_pilot/model.py)
 
 **AI Coach document retrieval.** The Coach extracts passages, using pypdf for text-based PDFs. It combines keyword and local vector ranking when available, selects passages for the action, and checks quoted evidence against the upload. Sending an entire file would add irrelevant context and input cost. Scope checks and one repair per invalid course batch help keep outputs grounded and educational. [Document extraction](../learning_pilot/materials.py), [Coach retrieval and generation](../learning_pilot/coach.py)
+
+## Database diagram
+
+Learning Pilot uses two SQLite files. The arrows show relationships managed by the application.
+
+```mermaid
+flowchart TB
+    subgraph APP["learning-pilot.sqlite3 — Application data"]
+        PROFILE["learner_profiles<br/>Learner name and browser workspace"]
+        COURSE["courses<br/>Study plan, quizzes, progress, and attempts"]
+        MATERIAL["coach_materials<br/>Uploaded document passages"]
+        TURN["coach_turns<br/>Coach replies, quizzes, and attempts"]
+        DOCVEC["coach_passage_embeddings<br/>Cached document vectors"]
+        USAGE["ai_usage<br/>Model requests, token usage, and estimated cost"]
+        APPROVED["approved_plans<br/>Shared curriculum for Library First"]
+        PLANVEC["approved_plan_embeddings<br/>Cached curriculum vectors"]
+
+        PROFILE -->|Owns| COURSE
+        PROFILE -->|Owns| MATERIAL
+        PROFILE -->|Tracks| USAGE
+        MATERIAL -->|Has| TURN
+        MATERIAL -->|Has| DOCVEC
+        COURSE -.->|Approval publishes curriculum| APPROVED
+        APPROVED -->|Has| PLANVEC
+    end
+
+    subgraph WORKFLOW["learning-pilot-workflow.sqlite3 — LangGraph state"]
+        CHECKPOINT["checkpoints<br/>Saved workflow state and approval steps"]
+        WRITES["writes<br/>Intermediate node outputs"]
+        CHECKPOINT -->|Associated by checkpoint ID| WRITES
+    end
+```
+
+**Course assessments.** The `courses.data` JSON stores questions and answer keys under `weeks[].quiz.questions[]`. The `attempts` array stores learner submissions and scores. AI Coach quizzes and their attempts live in `coach_turns.data`. [Application tables](../learning_pilot/store.py)
+
+**Workflow checkpoints.** LangGraph uses a `thread_id` scoped to the learner profile and course request, so a paused approval can resume after a restart. [Checkpoint configuration](../learning_pilot/workflow.py)
 
 ## Memory, adaptation, and observability
 
