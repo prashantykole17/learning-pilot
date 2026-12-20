@@ -1,5 +1,4 @@
 import { coachCitations, coachWorkspace } from './coach.js';
-import { memoryPage } from './memory.js';
 
 const main = document.querySelector('#main');
 const notice = document.querySelector('#notice');
@@ -10,11 +9,14 @@ const coachCostDialog = document.querySelector('#coach-cost-dialog');
 const coachRemoveDialog = document.querySelector('#coach-remove-dialog');
 const keys = { workspace: 'learning-pilot-workspace', profile: 'learning-pilot-profile', active: 'learning-pilot-active', legacy: 'learning-pilot-v1', imported: 'learning-pilot-imported', mode: 'learning-pilot-mode' };
 const pendingResearchKey = 'learning-pilot-pending-research';
-const pageNames = { planner: 'Course builder', coach: 'AI Learning Coach', courses: 'My courses', plan: 'Study plan', resources: 'Resources', assessments: 'Assessments', progress: 'Progress', memory: 'Memory demo', costs: 'AI costs', profiles: 'Profiles' };
+const pageNames = { planner: 'Course builder', coach: 'AI Learning Coach', courses: 'My courses', plan: 'Study plan', resources: 'Resources', assessments: 'Assessments', progress: 'Progress', costs: 'AI costs', profiles: 'Profiles' };
 const modeLabels = { demo: 'Library First', ai: 'AI Research' };
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const dueFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+const eventDateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  year: 'numeric', month: 'short', day: 'numeric',
+  hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short',
+});
 const tokenFormat = new Intl.NumberFormat();
 const costFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 4, maximumFractionDigits: 6 });
 const workspace = readLocal(keys.workspace) || crypto.randomUUID();
@@ -30,7 +32,6 @@ let profilePending = false;
 let coachBusy = false;
 let coachState = {};
 let costState;
-let memoryState = {};
 let pendingActivity = [];
 let pendingUsage;
 let pendingTrace;
@@ -171,8 +172,16 @@ function select(id, values, defaultValue, label) {
   return `<span class="select-wrap"><select name="${id}" id="${id}">${optionList(values, defaultValue, label)}</select></span>`;
 }
 
+function eventTime(value) {
+  const date = typeof value === 'string' ? new Date(value) : null;
+  if (!date || !Number.isFinite(date.getTime())) return 'Time not recorded';
+  return `<time datetime="${date.toISOString()}">${escape(eventDateTimeFormat.format(date))}</time>`;
+}
+
 function activityItems(entries) {
-  return entries.map(entry => `<li><div class="agent-step"><span class="agent-tool">${escape(entry.tool)}</span><strong>${escape(entry.title)}</strong><p>${escape(entry.body)}</p></div></li>`).join('');
+  return entries.map(entry => `<li><div class="agent-step">
+    <div class="agent-step-meta"><span class="agent-tool">${escape(entry.tool)}</span><span class="trace-meta">${eventTime(entry.at)}</span></div>
+    <strong>${escape(entry.title)}</strong><p>${escape(entry.body)}</p></div></li>`).join('');
 }
 
 function agentTimeline(entries, empty) {
@@ -206,19 +215,21 @@ function memoryTimeline(entries, empty) {
 
 const observabilityTabs = { activity: 'Activity', memory: 'Memory', mcp: 'MCP', usage: 'AI usage', moderation: 'Moderation' };
 
-function moderationCard(decision) {
+function moderationCard(decision, recordedAt) {
   if (!decision) return '<p class="agent-empty">No moderation decision to show yet.</p>';
   const status = { allowed: 'Allowed', blocked: 'Blocked', unavailable: 'Unavailable', local_only: 'Local check only' }[decision.status];
   const engine = decision.source === 'openai' ? decision.model ?? 'OpenAI' : 'Local rules';
   return `<div class="moderation-card">
     <div class="trace-row"><strong>${status}</strong><span class="trace-meta">${escape(engine)}${decision.latencyMs == null ? '' : ` · ${latencyLabel(decision.latencyMs)}`}</span></div>
+    <p class="trace-meta">${eventTime(decision.at ?? recordedAt)}</p>
     <p class="subtext">${escape(decision.detail)}</p>
     ${decision.categories?.length ? `<p class="trace-meta">Flagged categories · ${decision.categories.map(escape).join(', ')}</p>` : ''}
   </div>`;
 }
 
 function moderationContent(entries, saved) {
-  return moderationCard(saved ?? entries.findLast(entry => entry.moderation)?.moderation);
+  const entry = entries.findLast(item => item.moderation);
+  return moderationCard(saved ?? entry?.moderation, entry?.at);
 }
 
 function observabilityPanel(course) {
@@ -364,6 +375,11 @@ const traceStatuses = {
   no_results: 'No usable links', incomplete: 'Incomplete',
 };
 
+function requestTiming({ startedAt, endedAt, observedAt }) {
+  if (!startedAt) return observedAt ? `First reported ${eventTime(observedAt)}` : eventTime();
+  return `Started ${eventTime(startedAt)}${endedAt ? ` · Ended ${eventTime(endedAt)}` : ''}`;
+}
+
 function traceCall(call, index, indices, scale) {
   const result = call.resultCount == null ? '' : `${call.resultCount} ${call.resultCount === 1 ? 'link' : 'links'}`;
   const peers = (call.overlapIds ?? []).map(id => indices.get(id)).filter(Number.isInteger);
@@ -384,7 +400,8 @@ function traceCall(call, index, indices, scale) {
     ${call.query ? `<p>${escape(call.query)}</p>` : ''}
     <div class="trace-row"><span class="trace-execution${parallel ? ' parallel' : ''}">${execution}</span>${timed ? `<span class="trace-meta">+${latencyLabel(start)} to +${latencyLabel(end)}</span>` : ''}</div>
     ${timed ? `<div class="trace-time-track" aria-hidden="true"><span class="${parallel ? 'parallel' : ''}" style="left:${100 * start / scale}%;width:${100 * (end - start) / scale}%"></span></div>` : ''}
-    <p class="trace-meta">${traceStatuses[call.status]}${result ? ` · ${result}` : ''}${call.startedAt ? ` · ${escape(timeFormat.format(new Date(call.startedAt)))}` : ''}</p>
+    <p class="trace-meta">${traceStatuses[call.status]}${result ? ` · ${result}` : ''}</p>
+    <p class="trace-meta">${requestTiming(call)}</p>
     ${call.error ? `<p class="trace-error">${escape(call.error)}</p>` : ''}
   </li>`;
 }
@@ -396,7 +413,7 @@ function traceCalls(lookup) {
   return `<ol class="trace-calls" aria-label="MCP calls">${calls.map((call, index) => traceCall(call, index, indices, scale)).join('')}</ol>`;
 }
 
-function traceRoute(route) {
+function traceRoute(route, at) {
   if (!route?.length) return '';
   const stages = route.map((providers, index) => {
     const title = index ? 'Fallback' : providers.length > 1 ? 'Matching specialists' : 'First choice';
@@ -406,37 +423,40 @@ function traceRoute(route) {
   });
   const multiple = route[0].length > 1;
   return `<section class="trace-route" aria-label="MCP provider selection">
-    <h3>Provider selection</h3><ol>${stages.join('')}</ol>
+    <h3>Provider selection</h3><p class="trace-meta">${eventTime(at)}</p><ol>${stages.join('')}</ol>
     ${multiple ? '<p class="trace-meta">The model can choose tools from the matching specialists.</p>' : ''}
   </section>`;
 }
 
 function traceContent(trace, live = false) {
   let content;
+  const count = trace?.outcome?.liveSources ?? 0;
+  const fallback = trace?.outcome?.curatedSources ?? 0;
+  const outcome = trace?.outcome ? (count ? `${count} public ${count === 1 ? 'link' : 'links'} found through MCP.`
+    : fallback ? `Used ${fallback} curated ${fallback === 1 ? 'source' : 'sources'} as a fallback.` : 'Research finished without usable public links.') : '';
   if (!trace?.lookups?.length) {
     const message = trace?.skipped?.length ? 'No public MCP lookup ran.'
       : trace?.route?.length ? 'Starting the selected lookup…'
       : live ? 'MCP calls appear here when live research runs.' : 'No MCP calls were recorded for this course.';
     content = `<p class="subtext">${message}</p>`;
   } else {
-    const count = trace.outcome?.liveSources ?? 0;
-    const fallback = trace.outcome?.curatedSources ?? 0;
-    const outcome = trace.outcome ? (count ? `${count} public ${count === 1 ? 'link' : 'links'} found through MCP.`
-      : fallback ? `Used ${fallback} curated ${fallback === 1 ? 'source' : 'sources'} as a fallback.` : 'Research finished without usable public links.') : '';
     const lookups = trace.lookups.map(lookup => `<details class="trace-lookup" data-lookup="${lookup.number}" ${live || lookup.number === 1 ? 'open' : ''}>
       <summary><span class="trace-row"><strong>${escape(lookup.providers.map(provider => provider.name).join(', '))}</strong><span class="trace-latency">${latencyLabel(lookup.latencyMs)}</span></span>
-        <span class="trace-meta">Lookup ${lookup.number} · ${lookup.number > 1 ? 'Sequential fallback · ' : lookup.fallback ? 'Fallback lookup · ' : ''}${traceStatuses[lookup.status]} · ${escape(timeFormat.format(new Date(lookup.startedAt)))}</span></summary>
+        <span class="trace-meta">Lookup ${lookup.number} · ${lookup.number > 1 ? 'Sequential fallback · ' : lookup.fallback ? 'Fallback lookup · ' : ''}${traceStatuses[lookup.status]}</span>
+        <span class="trace-meta">${requestTiming(lookup)}</span></summary>
       <div class="trace-details">
-        <ul class="trace-servers">${lookup.providers.map(provider => `<li><code>${escape(provider.url)}</code>${provider.discovery ? `<p class="trace-meta">${provider.discovery === 'ready' ? 'Tools listed' : escape(provider.error)}</p>` : ''}</li>`).join('')}</ul>
+        <ul class="trace-servers">${lookup.providers.map(provider => `<li><code>${escape(provider.url)}</code>${provider.discovery ? `<p class="trace-meta">${provider.discovery === 'ready' ? 'Tools listed' : escape(provider.error)} · ${eventTime(provider.discoveryAt)}</p>` : ''}</li>`).join('')}</ul>
         ${lookup.calls.length ? traceCalls(lookup) : `<p class="trace-meta">${lookup.status === 'running' ? 'Waiting for tool events.' : 'No tool invocation was reported.'}</p>`}
         ${lookup.error ? `<p class="trace-error">${escape(lookup.error)}</p>` : ''}
         ${lookup.responseId ? `<p class="trace-meta trace-response">Response <code>${escape(lookup.responseId)}</code></p>` : ''}
       </div></details>`).join('');
-    content = `${outcome ? `<p class="subtext">${outcome}</p>` : ''}<div class="trace-lookups">${lookups}</div><p class="trace-meta trace-note">Tool timing comes from streamed events. Bars share a time scale within each lookup and start at the displayed offset from the request’s start.</p>`;
+    content = `<div class="trace-lookups">${lookups}</div><p class="trace-meta trace-note">Tool timing comes from streamed events. Bars share a time scale within each lookup and start at the displayed offset from the request’s start.</p>`;
   }
   const skipped = trace?.skipped?.length ? `<ul class="trace-calls" aria-label="Skipped providers">${trace.skipped.map(item =>
-    `<li class="trace-call"><strong>${escape(item.provider)}</strong><p class="trace-meta">${escape(item.reason)}</p></li>`).join('')}</ul>` : '';
-  return `${traceRoute(trace?.route)}${content}${skipped}${trace?.registryVersion ? `<p class="trace-meta trace-note">Tool registry ${escape(trace.registryVersion)}</p>` : ''}`;
+    `<li class="trace-call"><strong>${escape(item.provider)}</strong><p class="trace-meta">${escape(item.reason)}</p><p class="trace-meta">${eventTime(item.at)}</p></li>`).join('')}</ul>` : '';
+  return `${traceRoute(trace?.route, trace?.routeAt)}
+    ${outcome ? `<p class="subtext">${outcome}</p><p class="trace-meta">${eventTime(trace.outcome.at)}</p>` : ''}
+    ${content}${skipped}${trace?.registryVersion ? `<p class="trace-meta trace-note">Tool registry ${escape(trace.registryVersion)}</p>` : ''}`;
 }
 
 const usageStages = { intent: 'Intent validation', research: 'Research', drafting: 'Drafting' };
@@ -444,6 +464,7 @@ const usageStages = { intent: 'Intent validation', research: 'Research', draftin
 function modelTraceList(calls, ordered = false) {
   return `<ol class="trace-calls">${calls.map((call, index) => `<li class="trace-call">
       <div class="trace-row"><strong>${ordered ? `${index + 1}. ` : ''}${escape(call.stage === 'intent' ? usageStages.intent : costFeatures[call.feature] ?? usageStages[call.stage])}</strong><span>${latencyLabel(call.latencyMs)}</span></div>
+      <p class="trace-meta">${requestTiming(call)}</p>
       <p class="trace-meta">${call.profileName ? `${escape(call.profileName)} · ` : ''}${escape(call.model ?? 'Unknown model')} · ${escape(call.status)} · ${escape(call.policyVersion)}${call.promptVersion ? ` · ${escape(call.promptVersion)}` : ''}</p>
       <p class="trace-meta">${call.totalTokens == null ? 'Usage unavailable' : `${tokenFormat.format(call.totalTokens)} tokens`} · up to ${tokenFormat.format(call.outputTokenLimit)} output tokens</p>
       ${call.runId ? `<p class="trace-meta trace-response">Run <code>${escape(call.runId)}</code></p>` : ''}
@@ -540,22 +561,6 @@ async function loadCosts() {
     loading.error = error.message;
   }
   if (costState === loading && route().page === 'costs') render();
-}
-
-async function runMemoryDemo() {
-  if (memoryState.busy) return;
-  memoryState = { busy: true };
-  render();
-  try {
-    const result = await (await api('/api/memory-demo', {})).json();
-    memoryState = { result, index: 0 };
-  } catch (error) {
-    memoryState = { error: error.message };
-  }
-  if (route().page === 'memory') {
-    render();
-    main.querySelector('#memory-step-title, #run-memory-demo')?.focus({ preventScroll: true });
-  }
 }
 
 function changePanel(attempt) {
@@ -779,7 +784,6 @@ function render(focus = false, openSession) {
     if (detail && coachState.requested !== detail) void openCoachMaterial(detail);
   }
   else if (page === 'courses') main.innerHTML = coursesPage();
-  else if (page === 'memory') main.innerHTML = memoryPage(memoryState, escape);
   else if (page === 'costs') {
     main.innerHTML = costsPage();
     if (!costState) void loadCosts();
@@ -1184,14 +1188,6 @@ main.addEventListener('submit', async event => {
 main.addEventListener('click', async event => {
   const observeTab = event.target.closest('[data-observe-tab]');
   if (observeTab) return activateObservabilityTab(observeTab);
-  if (event.target.closest('#run-memory-demo')) return void runMemoryDemo();
-  const memoryStep = event.target.closest('[data-memory-step]');
-  if (memoryState.result && memoryStep) {
-    memoryState.index = Number(memoryStep.dataset.memoryStep);
-    render();
-    main.querySelector('#memory-step-title').focus({ preventScroll: true });
-    return;
-  }
   if (event.target.closest('#retry-connection')) return void connect();
   if (event.target.closest('#refresh-costs')) return void loadCosts();
   if (event.target.closest('#resume-research')) {

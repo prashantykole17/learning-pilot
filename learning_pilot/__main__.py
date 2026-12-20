@@ -27,7 +27,6 @@ from .coach import present_turn
 from .curriculum import CATALOG, DURATIONS, LEVELS, WEEKLY_HOURS
 from .embeddings import load_local_encoder
 from .materials import MAX_UPLOAD_JSON, read_material
-from .memory_demo import run_memory_demo
 from .migration import import_legacy, uuid_string
 from .model import LearningIntentError, ModelError, ResponsesClient
 from .moderation import ModerationError
@@ -43,7 +42,6 @@ ASSETS = {
     '/index.html': ('index.html', 'text/html; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
     '/coach.js': ('coach.js', 'text/javascript; charset=utf-8'),
-    '/memory.js': ('memory.js', 'text/javascript; charset=utf-8'),
     '/styles.css': ('styles.css', 'text/css; charset=utf-8'),
     '/hero.png': ('hero.png', 'image/png'),
 }
@@ -182,9 +180,6 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         browser = self.workspace_id()
         workspace = self.selected_profile(browser)
-        if path == '/api/memory-demo':
-            self.body_json()
-            return self.send_json(run_memory_demo(self.server.store.encoder))
         if path == '/api/profiles':
             profile = self.server.store.save_profile(browser, self.body_json().get('name'))
             return self.send_json(self.workspace_configuration(browser, profile['id']), HTTPStatus.CREATED)

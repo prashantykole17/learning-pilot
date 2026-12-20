@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from contextlib import closing, contextmanager
+from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 from threading import Thread
@@ -226,49 +227,15 @@ class LearningPilotTests(unittest.TestCase):
     def test_moderation_allows_context_flags_and_rejects_malformed_results(self):
         verdict = moderate_learning_request(ModeratingFixture(), 'Ancient military history')
         self.assertEqual((verdict['status'], verdict['categories']), ('allowed', ['violence']))
+        self.assertEqual(datetime.fromisoformat(verdict['at']).tzinfo, timezone.utc)
         with patch.object(ModeratingFixture, 'moderate', return_value={'results': [{'flagged': False, 'categories': {}}]}):
             with self.assertRaises(ModerationError) as failure:
                 moderate_learning_request(ModeratingFixture(), 'Learn astronomy')
             self.assertEqual(failure.exception.decision['status'], 'unavailable')
-        self.assertEqual(moderate_learning_request(None, 'Learn astronomy')['status'], 'local_only')
-
-    def test_memory_demo_exercises_real_storage_without_mutating_the_workspace(self):
-        browser = identifier()
-        with tempfile.TemporaryDirectory() as directory:
-            store = CourseStore(Path(directory) / 'user.sqlite3')
-            model = CurriculumFixture()
-            with LearningServer(('127.0.0.1', 0), store, LearningAgent(model)) as server:
-                worker = Thread(target=server.serve_forever, daemon=True)
-                worker.start()
-                try:
-                    request = Request(f'http://127.0.0.1:{server.server_port}/api/memory-demo', data=b'{}',
-                                      headers={'Content-Type': 'application/json', 'X-Learning-Workspace': browser})
-                    with urlopen(request, timeout=10) as response:
-                        demo = json.load(response)
-                finally:
-                    server.shutdown()
-                    worker.join()
-
-            self.assertEqual(demo['shortTerm']['goal'], demo['scratchpad']['storedGoal'])
-            self.assertEqual(demo['scratchpad']['pendingNode'], 'await_research_approval')
-            self.assertTrue(demo['scratchpad']['sameCheckpoint'])
-            self.assertTrue(demo['scratchpad']['sameRequest'])
-            self.assertEqual(demo['scratchpad']['resumedAs'], 'library')
-            self.assertTrue(demo['episodic']['missedConcepts'])
-            self.assertTrue(demo['episodic']['scheduledSession'].startswith('Review'))
-            self.assertEqual(demo['longTerm']['completedSessions'], 1)
-            self.assertEqual(demo['longTerm']['savedAssessments'], 1)
-            self.assertEqual(demo['longTerm']['robinCoursesBeforeReuse'], 0)
-            self.assertEqual(demo['semantic']['source'], 'library')
-            self.assertEqual(demo['semantic']['weeklyHours'], 5)
-            self.assertEqual(demo['semantic']['completedSessions'], 0)
-            self.assertEqual(demo['semantic']['savedAssessments'], 0)
-            self.assertEqual(demo['externalCalls'], 0)
-            self.assertEqual(store.list_courses(browser), [])
-            self.assertEqual([item['name'] for item in store.list_profiles(browser)], ['My profile'])
-            self.assertEqual(store.cost_report(browser, browser)['overall']['requests'], 0)
-            self.assertIsNone(store.find_approved(Brief.read(brief())))
-            self.assertEqual(model.calls, [])
+            self.assertEqual(datetime.fromisoformat(failure.exception.decision['at']).tzinfo, timezone.utc)
+        local = moderate_learning_request(None, 'Learn astronomy')
+        self.assertEqual(local['status'], 'local_only')
+        self.assertEqual(datetime.fromisoformat(local['at']).tzinfo, timezone.utc)
 
     def setUp(self):
         self.agent = LearningAgent()
@@ -1006,6 +973,11 @@ class LearningPilotTests(unittest.TestCase):
         self.assertEqual((call['provider'], call['tool'], call['query']), ('Exa MCP', 'web_search_exa', 'Python tutorial'))
         self.assertEqual((call['latencyMs'], call['resultCount'], call['status']), (225, 1, 'completed'))
         self.assertEqual((call['startOffsetMs'], call['endOffsetMs'], call['execution']), (100, 325, 'single'))
+        timestamps = [trace['routeAt'], lookup['startedAt'], call['observedAt'], call['startedAt'],
+                      call['endedAt'], lookup['endedAt'], trace['outcome']['at']]
+        parsed = [datetime.fromisoformat(value) for value in timestamps]
+        self.assertTrue(all(value.tzinfo == timezone.utc for value in parsed))
+        self.assertEqual(parsed, sorted(parsed))
         self.assertNotIn('authorization', json.dumps(trace))
         self.assertEqual(trace['outcome']['liveSources'], 1)
         self.assertEqual(course['usage']['stages']['research']['totalTokens'], 1200)
@@ -1036,6 +1008,8 @@ class LearningPilotTests(unittest.TestCase):
         timed, unmeasured = trace.snapshot()['lookups'][0]['calls']
         self.assertEqual((timed['execution'], unmeasured['execution']), ('unknown', 'unknown'))
         self.assertIsNone(unmeasured['latencyMs'])
+        self.assertEqual(datetime.fromisoformat(unmeasured['observedAt']).tzinfo, timezone.utc)
+        self.assertNotIn('startedAt', unmeasured)
 
     def test_mcp_routing_prefers_matching_documentation_and_records_fallback(self):
         class ResearchFixture:
@@ -1117,6 +1091,8 @@ class LearningPilotTests(unittest.TestCase):
         self.assertEqual(usage['totalTokens'], 4625)
         self.assertEqual(usage['estimatedCostUsd'], '0.002855')
         self.assertEqual(usage['stages']['research']['estimatedCostUsd'], '0.000645')
+        for call in usage['calls']:
+            self.assertLessEqual(datetime.fromisoformat(call['startedAt']), datetime.fromisoformat(call['endedAt']))
 
     def test_missing_usage_and_unknown_rates_keep_cost_partial(self):
         class Client:

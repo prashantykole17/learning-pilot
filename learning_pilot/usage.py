@@ -145,6 +145,8 @@ class UsageMeter:
                 reply = self.client.request(payload, timeout)
             return reply
         finally:
+            ended_at = utc_now()
+            latency = round((perf_counter() - started) * 1000, 1)
             response = reply if isinstance(reply, dict) else {}
             model = response.get('model') or getattr(self.client, 'model', None)
             model = model if isinstance(model, str) else None
@@ -153,7 +155,7 @@ class UsageMeter:
             prompt = 'research' if 'tools' in payload else payload.get('text', {}).get('format', {}).get('name')
             stage = {'learning_intent': 'intent', 'research': 'research'}.get(prompt, 'drafting')
             trace = {'stage': stage, 'model': model, 'status': response.get('status') or ('received' if reply else 'failed'),
-                     'startedAt': at, 'latencyMs': round((perf_counter() - started) * 1000, 1), 'responseId': response.get('id'),
+                     'startedAt': at, 'endedAt': ended_at, 'latencyMs': latency, 'responseId': response.get('id'),
                      'policyVersion': POLICY_VERSION, 'promptVersion': PROMPT_VERSIONS.get(prompt),
                      'outputTokenLimit': output_limit, 'totalTokens': tokens.total if tokens else None}
             self.calls.append(ModelCall(stage, model, tokens, cost, trace))

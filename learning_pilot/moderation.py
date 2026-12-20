@@ -1,7 +1,7 @@
 from time import perf_counter
 
 from .model import ModelError
-from .observability import elapsed_ms
+from .observability import elapsed_ms, utc_now
 from .policy import BLOCKED_LEARNING_REQUEST, LearningSafetyError, validate_external_text, validate_learning_request
 
 
@@ -39,18 +39,18 @@ def moderate_learning_request(client, subject, goal=''):
     try:
         validate_learning_request(subject, goal)
     except LearningSafetyError as error:
-        raise ModerationError(str(error), {'status': 'blocked', 'source': 'local',
+        raise ModerationError(str(error), {'status': 'blocked', 'source': 'local', 'at': utc_now(),
                                           'detail': 'The local safety rules blocked the request before AI moderation.'}) from None
     try:
         validate_external_text(subject, goal)
     except ValueError as error:
-        raise ModerationError(str(error), {'status': 'blocked', 'source': 'local',
+        raise ModerationError(str(error), {'status': 'blocked', 'source': 'local', 'at': utc_now(),
                                           'detail': 'The local privacy check stopped the request before AI moderation.'}) from None
     moderate = getattr(client, 'moderate', None)
     if not subject or not callable(moderate):
         detail = ('This action supplied no question or topic for AI moderation.' if not subject
                   else 'The request passed the local safety rules. AI moderation is unavailable in this session.')
-        return {'status': 'local_only', 'source': 'local', 'detail': detail}
+        return {'status': 'local_only', 'source': 'local', 'detail': detail, 'at': utc_now()}
 
     trace = {'source': 'openai', 'model': MODERATION_MODEL}
     started = perf_counter()
@@ -59,9 +59,10 @@ def moderate_learning_request(client, subject, goal=''):
         flagged = moderation_categories(response)
     except ModelError:
         message = 'AI moderation is unavailable. The agent paused this request before research or generation. Try again.'
-        raise ModerationError(message, {**trace, 'status': 'unavailable', 'detail': message,
+        raise ModerationError(message, {**trace, 'status': 'unavailable', 'detail': message, 'at': utc_now(),
                                         'latencyMs': elapsed_ms(started)}) from None
-    trace.update(latencyMs=elapsed_ms(started), categories=sorted(flagged & (BLOCKING_CATEGORIES | CONTEXT_CATEGORIES)))
+    trace.update(at=utc_now(), latencyMs=elapsed_ms(started),
+                 categories=sorted(flagged & (BLOCKING_CATEGORIES | CONTEXT_CATEGORIES)))
     if flagged - CONTEXT_CATEGORIES:
         detail = ('OpenAI moderation flagged a category blocked by the learning policy.'
                   if flagged & BLOCKING_CATEGORIES else 'OpenAI reported a category the learning policy cannot assess.')
