@@ -66,8 +66,6 @@ flowchart TD
 
 ## Database diagram
 
-Learning Pilot uses two SQLite files. The arrows show relationships managed by the application.
-
 ```mermaid
 flowchart TB
     subgraph APP["learning-pilot.sqlite3 — Application data"]
@@ -95,10 +93,6 @@ flowchart TB
         CHECKPOINT -->|Associated by checkpoint ID| WRITES
     end
 ```
-
-**Course assessments.** The `courses.data` JSON stores questions and answer keys under `weeks[].quiz.questions[]`. The `attempts` array stores learner submissions and scores. AI Coach quizzes and their attempts live in `coach_turns.data`. [Application tables](../learning_pilot/store.py)
-
-**Workflow checkpoints.** LangGraph uses a `thread_id` scoped to the learner profile and course request, so a paused approval can resume after a restart. [Checkpoint configuration](../learning_pilot/workflow.py)
 
 ## Memory, adaptation, and observability
 
