@@ -34,6 +34,21 @@ flowchart TD
     UI --> DASH
 ```
 
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| **Frontend** | HTML, CSS, and vanilla JavaScript. |
+| **Backend** | Python 3.11+ with Python's built-in HTTP server. |
+| **Agent orchestration** | LangGraph for workflow routing, human approvals, and checkpoint recovery. |
+| **LLM** | OpenAI Responses API with a configurable model. The default is `gpt-4.1-mini`. |
+| **Public research** | Model Context Protocol (MCP) with AWS Knowledge, Microsoft Learn, OpenAI Docs, and Exa. |
+| **Storage** | SQLite for learner data, approved curricula, and AI usage. A separate SQLite file stores LangGraph checkpoints. |
+| **Semantic search** | Optional local `all-MiniLM-L6-v2` embeddings via ONNX Runtime, with vectors cached in SQLite. |
+| **Document processing** | `pypdf` for PDF text extraction and Python-based parsing for DOCX, EPUB, TXT, and Markdown. |
+| **Guardrails** | Local Python safety and privacy rules, plus OpenAI Moderation when configured. |
+| **Testing and evaluation** | Python `unittest`, GitHub Actions, and the local Evaluations dashboard. |
+
 ## Agentic AI concepts
 
 | Concept | How Learning Pilot uses it |
